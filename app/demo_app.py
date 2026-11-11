@@ -26,32 +26,48 @@ STATES = {
     "midstream_excluded": "연결 시작을 관측하지 못함",
 }
 VERDICTS = ("정상으로 판정", "공격으로 판정", "판정 보류")
-COLORS = ("#2374bc", "#be4060", "#747d8b")
+COLORS = ("#1768ad", "#b3260e", "#747d8b")
 MISSED = "놓친 공격"
 VICTIMS = (("https_0416", "알려진 피해자"), ("https_0416_new_victim", "새 피해자"))
 CSS = """
 <style>
-.block-container {max-width:1550px;padding-top:2.45rem;padding-bottom:2.5rem}
-[data-testid="stSidebar"] {border-right:1px solid #d3d8df}
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+html, body, [data-testid="stApp"], button, input, textarea {font-family:"Pretendard","Malgun Gothic","Noto Sans KR",system-ui,sans-serif}
+[data-testid="stApp"] {background:#eceff3}
+[data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] label, [data-testid="stMainBlockContainer"] li {font-size:1rem}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {font-size:.9rem !important;color:#3f4b5a !important}
+.block-container {max-width:1550px;padding-top:2.2rem;padding-bottom:2.5rem}
+[data-testid="stSidebar"] {border-right:1px solid #c5ccd6}
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] p {font-size:1rem}
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap:.65rem}
-[data-testid="stVerticalBlockBorderWrapper"] {background:#fff}
-[data-testid="stMainBlockContainer"] [data-testid="stHeading"] h2 {font-size:1.08rem}
-[data-testid="stMainBlockContainer"] [data-testid="stHeading"] h3 {font-size:1rem}
-.console-title {margin:0 0 5px;color:#182534}
-.console-title p {font-size:.76rem;color:#526275;margin:0 0 9px}
-.console-title p span {color:#1768ad}
-.console-title h1 {font-size:1.72rem;line-height:1.25;margin:0 0 5px;padding:0;color:#182534}
-.console-title .hint {font-size:.85rem;margin:0;color:#526275}
-.metric-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:10px}
-.metric-tile {background:white;border:1px solid #d3d8df;border-radius:4px;padding:12px 13px}
-.metric-label,.metric-note {display:block;color:#526275;font-size:.75rem}
-.metric-value {display:block;color:#182534;font-size:1.65rem;line-height:1.42;font-weight:700;white-space:nowrap}
-.metric-tile.miss .metric-value {color:#a33351}
-.compare-row {display:grid;grid-template-columns:minmax(90px,120px) 1fr 48px;align-items:center;gap:8px;
-  font-size:.81rem;margin:13px 0}
-.compare-track {height:7px;border-radius:3px;background:#e8eef4;overflow:hidden}
-.compare-track span {height:100%;display:block;background:#2374bc}
-.compare-track.missed {background:#f5dce5}
+[data-testid="stVerticalBlockBorderWrapper"] {background:#fff;border:1px solid #c5ccd6 !important;border-radius:6px;box-shadow:0 1px 2px rgba(24,37,52,.08)}
+[data-testid="stMainBlockContainer"] [data-testid="stHeading"] h2 {font-size:1.25rem;font-weight:700}
+[data-testid="stMainBlockContainer"] [data-testid="stHeading"] h3 {font-size:1.1rem;font-weight:700}
+.console-title {margin:0 0 6px;color:#182534}
+.console-title p {font-size:.85rem;color:#3f4b5a;margin:0 0 8px}
+.console-title p span {color:#1768ad;font-weight:600}
+.console-title h1 {font-size:2rem;line-height:1.25;margin:0 0 6px;padding:0;color:#182534}
+.console-title .hint {font-size:1rem;margin:0;color:#3f4b5a}
+.callout {border-left:4px solid;border-radius:4px;padding:10px 14px;margin:6px 0 14px;font-size:1rem;line-height:1.55;color:#182534}
+.callout.info {background:#e8f1fa;border-color:#1768ad}
+.callout.bad {background:#fdf2f1;border-color:#b3260e}
+.callout.hold {background:#eef0f3;border-color:#747d8b}
+.key-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:4px 0 14px}
+.key-card {background:#fff;border:1px solid #c5ccd6;border-radius:6px;padding:16px 20px;box-shadow:0 1px 2px rgba(24,37,52,.08)}
+.key-card.miss {background:#fdf2f1;border-color:#e8b4ad}
+.key-card .metric-label {font-size:1rem;font-weight:600;color:#182534}
+.key-card .metric-value {font-size:2.6rem;line-height:1.25}
+.key-card.miss .metric-value {color:#b3260e}
+.key-card .metric-note {font-size:.9rem}
+.metric-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.metric-tile {background:#fff;border:1px solid #c5ccd6;border-radius:6px;padding:10px 14px}
+.metric-label,.metric-note {display:block;color:#3f4b5a;font-size:.85rem}
+.metric-value {display:block;color:#182534;font-size:1.5rem;line-height:1.4;font-weight:700;white-space:nowrap}
+.metric-tile.miss .metric-value {color:#b3260e}
+.compare-row {display:grid;grid-template-columns:minmax(90px,120px) 1fr 56px;align-items:center;gap:8px;font-size:.95rem;margin:13px 0}
+.compare-track {height:9px;border-radius:3px;background:#e1e7ee;overflow:hidden}
+.compare-track span {height:100%;display:block;background:#1768ad}
+.compare-track.missed {background:#f3d3cf}
 .compare-row strong {text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:620px) {.metric-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -95,13 +111,18 @@ def verdict(row):
     return "정상으로 판정" if row.predicted == "benign" else "공격으로 판정"
 
 
+def callout(text, tone="info"):
+    st.html(f'<div class="callout {tone}">{escape(text)}</div>')
+
+
 def tiles(metrics):
-    html = "".join(
-        f'<div class="metric-tile {tone}"><span class="metric-label">{escape(title)}</span>'
-        f'<strong class="metric-value">{escape(value)}</strong><span class="metric-note">{escape(note)}</span></div>'
-        for title, value, note, tone in metrics
-    )
-    st.html(f'<div class="metric-grid">{html}</div>')
+    def card(title, value, note, tone, cls):
+        extra = tone.replace("key", "").strip()
+        return (f'<div class="{cls} {extra}"><span class="metric-label">{escape(title)}</span>'
+                f'<strong class="metric-value">{escape(value)}</strong><span class="metric-note">{escape(note)}</span></div>')
+    key = "".join(card(*m, "key-card") for m in metrics if "key" in m[3])
+    small = "".join(card(*m, "metric-tile") for m in metrics if "key" not in m[3])
+    st.html((f'<div class="key-grid">{key}</div>' if key else "") + f'<div class="metric-grid">{small}</div>')
 
 
 def victim_results(scored):
@@ -144,13 +165,13 @@ def timeline_panel(conn):
     )
     counts.index = counts.index * interval
     plot = counts.rename_axis("경과 초").reset_index().melt(id_vars="경과 초", var_name="판정", value_name="연결 수")
-    chart = alt.Chart(plot).mark_line(point=True, strokeWidth=1.7).encode(
+    chart = alt.Chart(plot).mark_line(point=True, strokeWidth=2.2).encode(
         x=alt.X("경과 초:Q", title="첫 연결 이후 경과 시간 (초)", axis=alt.Axis(tickMinStep=interval)),
         y=alt.Y("연결 수:Q", title=f"연결 수 / {interval}초", axis=alt.Axis(tickMinStep=1)),
         color=alt.Color("판정:N", scale=alt.Scale(domain=list(VERDICTS), range=list(COLORS)),
                         legend=alt.Legend(orient="bottom", title=None)),
         tooltip=[alt.Tooltip("경과 초:Q", format=".0f"), "판정:N", "연결 수:Q"],
-    ).properties(height=225).configure_view(stroke=None)
+    ).properties(height=260).configure_view(stroke=None).configure_axis(labelFontSize=13, titleFontSize=13).configure_legend(labelFontSize=13)
     st.altair_chart(chart, width="stretch")
 
 
@@ -186,6 +207,8 @@ def connection_panel(conn, scored_ids, capture_id):
             ["맞힘", "오탐", "잡아낸 공격", MISSED], "—")
         view["실제 유형"] = view.actual.map(NAMES).fillna("—")
         columns.extend(["결과", "실제 유형", "채점 상태"])
+    if has_labels:
+        columns = ["판정", "유형", "연결", "observation_wait_s", "결과", "실제 유형"]
     table = view[columns].rename(columns={"observation_wait_s": "관측 대기시간 (초)"})
     # 정답 대조가 있으면 색은 결과(맞힘/놓침)에만 쓰고 판정 칸은 중립색으로 둔다(판정 초록 + 결과 빨강의 모순 신호 방지)
     verdict_style = (lambda value: "color:#3b434b;font-weight:700") if has_labels else (lambda value: f"color:{palette[value]};font-weight:700")
@@ -194,38 +217,38 @@ def connection_panel(conn, scored_ids, capture_id):
     styled = table.style.map(verdict_style, subset=["판정"])
     if has_labels:
         styled = styled.map(lambda value: result_style.get(value, ""), subset=["결과"])
-    selected = st.dataframe(
-        styled,
-        hide_index=True, on_select="rerun", selection_mode="single-row", height=300, width="stretch",
-        key=f"connections-{capture_id}-{pick}",
-        column_config={"관측 대기시간 (초)": st.column_config.NumberColumn(format="%.3f")},
-    ).selection.rows
-    if not selected:
-        if pick == MISSED:
-            st.caption("첫 번째 미탐 연결의 상세입니다. 표에서 다른 연결을 선택할 수 있습니다.")
-            selected = [0]
-        else:
-            st.caption("연결 상세를 보려면 표에서 한 행을 선택하세요.")
+    left, right = st.columns([3, 2])
+    with left:
+        selected = st.dataframe(
+            styled, hide_index=True, on_select="rerun", selection_mode="single-row", height=420, row_height=36, width="stretch",
+            key=f"connections-{capture_id}-{pick}",
+            column_config={"관측 대기시간 (초)": st.column_config.NumberColumn(format="%.3f")},
+        ).selection.rows
+    if not selected and pick == MISSED:
+        selected = [0]
+    with right, st.container(border=True):
+        if not selected:
+            st.caption("연결 상세를 보려면 왼쪽 표에서 한 행을 선택하세요.")
             return
-    row = view.iloc[selected[0]]
-    top, chart = st.columns([1, 2])
-    with top:
+        row = view.iloc[selected[0]]
         st.subheader(row.판정)
-        st.write(row.유형)
-        st.caption(STATES[row.status])
+        st.write(f"{row.유형} · {STATES[row.status]}")
         if pd.notna(row.observation_wait_s):
             st.metric("관측 대기시간", f"{row.observation_wait_s:.3f}초")
         if has_labels and row.채점 and row.actual != "benign" and row.predicted == "benign":
-            st.warning(f"미탐 · 실제 {NAMES[row.actual]} → 모델 판정 정상")
-            st.caption(f"정상에 대한 모델 출력 점수 {row.p_benign:.1%}")
+            callout(f"미탐 · 실제 {NAMES[row.actual]} → 모델 판정 정상 (정상 출력 점수 {row.p_benign:.1%})", "bad")
         elif has_labels and pd.notna(row.actual):
             st.caption(f"시험 자료의 정답 · {NAMES[row.actual]}")
-    with chart:
-        st.caption("앞 10개 패킷의 길이 · 양수는 전송, 음수는 응답")
-        st.bar_chart(pd.Series([row[f"len_{i}"] for i in range(K)], index=range(1, K + 1)), height=180)
-    if pd.notna(row.predicted):
-        with st.expander("유형별 모델 출력"):
-            st.bar_chart(pd.Series({NAMES[c]: row[f"p_{c}"] for c in CLASSES}), height=170)
+        st.caption("앞 10개 패킷의 길이 · 파랑은 클라이언트→서버, 갈색은 서버→클라이언트")
+        lens = pd.DataFrame({"순서": range(1, K + 1), "길이": [row[f"len_{i}"] for i in range(K)]})
+        lens["방향"] = np.where(lens.길이 >= 0, "전송", "응답")
+        st.altair_chart(alt.Chart(lens).mark_bar().encode(
+            x=alt.X("순서:O", title="패킷 순서", axis=alt.Axis(labelAngle=0)), y=alt.Y("길이:Q", title="바이트(응답은 음수)"),
+            color=alt.Color("방향:N", scale=alt.Scale(domain=["전송", "응답"], range=["#0972d3", "#8a5a00"]), legend=None),
+            tooltip=["순서", "길이", "방향"]).properties(height=200).configure_axis(labelFontSize=12, titleFontSize=12), width="stretch")
+        if pd.notna(row.predicted):
+            with st.expander("유형별 모델 출력"):
+                st.bar_chart(pd.Series({NAMES[c]: row[f"p_{c}"] for c in CLASSES}), height=170)
 
 
 def evaluation_panel(conn, score, timing, meta, capture_id):
@@ -328,10 +351,10 @@ if score is not None:
     hits = int(attacks.predicted.ne("benign").sum())
     missed_count = len(attacks) - hits
     detection_metrics = [
-        (title, f"{detected:,}/{total:,}", "채점한 공격 중 탐지", "miss" if detected == 0 else "")
+        (title, f"{detected:,}/{total:,}", "채점한 공격 중 탐지", "key miss" if detected == 0 else "key")
         for title, detected, total in victims
     ] if victims else [
-        ("공격 탐지", f"{hits:,}/{len(attacks):,}", "정답이 공격인 연결 중", ""),
+        ("공격 탐지", f"{hits:,}/{len(attacks):,}", "정답이 공격인 연결 중", "key"),
     ]
     metrics += [
         ("채점한 연결", f"{len(scored):,}", f"채점 제외 {len(conn) - len(scored):,}개", ""),
@@ -344,7 +367,7 @@ else:
         ("공격으로 판정", f"{int((conn.predicted.notna() & conn.predicted.ne('benign')).sum()):,}", "모델 출력", ""),
         ("판정 보류", f"{int(conn.predicted.isna().sum()):,}", "판정에 필요한 정보 부족", ""),
     ]
-st.info("저장된 pcap의 오프라인 분석입니다. 연결마다 앞쪽 데이터 패킷을 최대 10개 사용합니다. "
+callout("저장된 pcap의 오프라인 분석입니다. 연결마다 앞쪽 데이터 패킷을 최대 10개 사용합니다. "
         "학습에 없던 공격 유형이나 새 피해자에 대한 탐지는 보장하지 않습니다.")  # 모든 페이지 위에 고정
 if page == "트래픽 개요":
     if sample is not None:
@@ -355,7 +378,7 @@ if page == "트래픽 개요":
     if score is not None:
         st.caption(f"정답 매칭 {score['matched']:,}개 · 채점 제외 {len(conn) - len(scored):,}개")
         if missed_count:
-            st.button(f"놓친 공격 {missed_count:,}건 보기", on_click=lambda: st.session_state.update(
+            st.button(f"놓친 공격 {missed_count:,}건 보기", type="primary", on_click=lambda: st.session_state.update(
                 console_page="연결 목록", connection_filter=MISSED))
     chart_col, result_col = st.columns([2, 1])
     with chart_col, st.container(border=True):
