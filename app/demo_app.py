@@ -1,12 +1,11 @@
-"""시연 대시보드(Streamlit): 저장된 pcap 분석 · 판정 시점 표시. 실행: streamlit run app/demo_app.py (DATA_DIR 환경변수 필요).
+"""Streamlit 발표 화면. 실행: python -m streamlit run app/demo_app.py."""
 
-모델은 4클래스 RF(원본 seq, k=10, 시드 0). 첫 화면에 성과와 한계를 같은 크기의 카드로 나란히 보이고, 탭은 자료·모델 / 연결 목록·상세 / 평가 요약.
-판정(모델의 출력)과 결과(정답 대조)는 색을 따로 쓴다: 결과가 있으면 결과만 빨강/초록으로 강조하고 판정은 중립색으로 둔다.
-"""
-
-import tempfile
+from hashlib import sha256
+from html import escape
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
+import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
@@ -17,37 +16,46 @@ from src.track_b.demo_model import K, V2, load_model
 from src.track_b.four_class import CLASSES
 
 ROOT = Path(__file__).resolve().parents[1]
-STATUS_KR = {"reached_k": "앞 10개 패킷을 모두 관측해 판정", "short_closed_padded": "패킷이 10개 미만 — 연결 종료를 확인한 뒤 판정",
-             "short_unconfirmed": "패킷이 10개 미만이고 종료를 확인하지 못함 — 판정 보류", "short_late_payload_excluded": "종료 확인 뒤에도 데이터가 이어져 채점 제외",
-             "midstream_excluded": "연결 시작을 관측하지 못해 채점 제외"}
-SOURCE_KR = {"https_0416": "HTTPS 04-16 (알려진 피해자 .242.104 + 정상)", "https_0416_new_victim": "HTTPS 04-16 새 피해자 .88.81 (한계 사례)", "xml_0417": "XML 04-17",
-             "probing_test": "Probing 시험 구간"}
-NAME_KR = {"benign": "정상", "probing": "Probing", "bruteforce_xml": "Bruteforce-XML", "bruteforce_https": "Bruteforce-HTTPS"}
-VERDICT_STYLE = {"공격으로 판정": "background-color:#fdeceb;color:#b3260e;font-weight:600", "정상으로 판정": "background-color:#eaf6e5;color:#1d6b02",
-                 "판정 보류": "background-color:#eceff1;color:#3b434b"}
-RESULT_STYLE = {"놓친 공격": "background-color:#fdeceb;color:#b3260e;font-weight:600", "오탐": "background-color:#fdeceb;color:#b3260e;font-weight:600",
-                "잡아낸 공격": "background-color:#eaf6e5;color:#1d6b02;font-weight:600", "맞힘": "background-color:#eaf6e5;color:#1d6b02"}
-
-CSS = """<style>
-.block-container{padding-top:2.4rem;max-width:1400px}
-h1{font-size:1.55rem !important;font-weight:700 !important;letter-spacing:-0.01em}
-h2{font-size:1.1rem !important;font-weight:700 !important}
-[data-testid="stVerticalBlockBorderWrapper"]{background:#fff;border-radius:8px;border-color:#d5dbdb}
-.kpi-label{font-size:.85rem;color:#545b64;font-weight:600}
-.kpi-value{font-size:2rem;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
-.kpi-value.ok{color:#1d6b02}.kpi-value.bad{color:#b3260e}
-.kpi-sub{font-size:.82rem;color:#545b64}
-.pill{display:inline-block;padding:1px 9px;border-radius:10px;font-size:.78rem;font-weight:600;margin-left:6px}
-.pill.ok{background:#eaf6e5;color:#1d6b02}.pill.bad{background:#fdeceb;color:#b3260e}.pill.neutral{background:#eceff1;color:#3b434b}
-.detail-title{font-weight:700;font-size:1rem;margin-bottom:.4rem}
-.miss-line{color:#b3260e;font-weight:600}
-button[role="tab"]{padding:10px 20px !important}
-</style>"""
-
-st.set_page_config(page_title="저장된 pcap 분석 · 판정 시점 표시", layout="wide")
-st.markdown(CSS, unsafe_allow_html=True)
-st.title("저장된 pcap 분석 · 판정 시점 표시")
-st.caption("저장된 pcap을 분석한 결과이며 **실시간 운영 결과가 아닙니다.** 연결마다 **앞 10개 패킷만** 보고 정상/공격 유형을 판정합니다. **학습에 없던 공격 유형·새 피해자는 탐지를 보증하지 않습니다.**")
+NAMES = dict(benign="정상", probing="Probing", bruteforce_xml="Bruteforce-XML", bruteforce_https="Bruteforce-HTTPS")
+FILES = dict(https_0416_64="HTTPS · 04-16", xml_0417_64="XML · 04-17", probing_test_64="Probing · 시험 구간")
+STATES = {
+    "reached_k": "10개 패킷 관측 후 판정",
+    "short_closed_padded": "10개 미만 · 종료 확인 후 판정",
+    "short_unconfirmed": "10개 미만 · 종료 미확인",
+    "short_late_payload_excluded": "종료 뒤 추가 데이터 관측",
+    "midstream_excluded": "연결 시작을 관측하지 못함",
+}
+VERDICTS = ("정상으로 판정", "공격으로 판정", "판정 보류")
+COLORS = ("#2374bc", "#be4060", "#747d8b")
+MISSED = "놓친 공격"
+VICTIMS = (("https_0416", "알려진 피해자"), ("https_0416_new_victim", "새 피해자"))
+CSS = """
+<style>
+.block-container {max-width:1550px;padding-top:2.45rem;padding-bottom:2.5rem}
+[data-testid="stSidebar"] {border-right:1px solid #d3d8df}
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap:.65rem}
+[data-testid="stVerticalBlockBorderWrapper"] {background:#fff}
+[data-testid="stMainBlockContainer"] [data-testid="stHeading"] h2 {font-size:1.08rem}
+[data-testid="stMainBlockContainer"] [data-testid="stHeading"] h3 {font-size:1rem}
+.console-title {margin:0 0 5px;color:#182534}
+.console-title p {font-size:.76rem;color:#526275;margin:0 0 9px}
+.console-title p span {color:#1768ad}
+.console-title h1 {font-size:1.72rem;line-height:1.25;margin:0 0 5px;padding:0;color:#182534}
+.console-title .hint {font-size:.85rem;margin:0;color:#526275}
+.metric-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:10px}
+.metric-tile {background:white;border:1px solid #d3d8df;border-radius:4px;padding:12px 13px}
+.metric-label,.metric-note {display:block;color:#526275;font-size:.75rem}
+.metric-value {display:block;color:#182534;font-size:1.65rem;line-height:1.42;font-weight:700;white-space:nowrap}
+.metric-tile.miss .metric-value {color:#a33351}
+.compare-row {display:grid;grid-template-columns:minmax(90px,120px) 1fr 48px;align-items:center;gap:8px;
+  font-size:.81rem;margin:13px 0}
+.compare-track {height:7px;border-radius:3px;background:#e8eef4;overflow:hidden}
+.compare-track span {height:100%;display:block;background:#2374bc}
+.compare-track.missed {background:#f5dce5}
+.compare-row strong {text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:620px) {.metric-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+"""
 
 
 @st.cache_resource
@@ -55,212 +63,325 @@ def get_model(model_dir):
     return load_model(model_dir)
 
 
-@st.cache_data(show_spinner="pcap 분석 중…")
-def analyze(path, sha, model_dir, with_labels):
+@st.cache_data(show_spinner="연결을 분석하고 있습니다…")
+def analyze_sample(path, capture_sha, table_sha, model_dir):
     model, _ = get_model(model_dir)
     conn, timing = analyze_pcap(path, model)
-    if with_labels:
-        conn = match_to_original(conn, pd.read_csv(path + ".match.csv", keep_default_na=False), sha)
+    if not conn.empty:
+        table = pd.read_csv(path + ".match.csv", keep_default_na=False)
+        conn = match_to_original(conn, table, capture_sha)
     return conn, timing
 
 
-def kpi(col, label, value, sub="", tone="neutral", pill=None):
-    badge = f'<span class="pill {tone}">{pill}</span>' if pill else ""
-    with col.container(border=True):
-        st.markdown(f'<div class="kpi-label">{label}</div><div class="kpi-value {tone}">{value}</div><div class="kpi-sub">{sub}{badge}</div>', unsafe_allow_html=True)
+@st.cache_data(show_spinner="업로드한 파일을 분석하고 있습니다…")
+def analyze_upload(content, model_dir):
+    model, _ = get_model(model_dir)
+    with TemporaryDirectory() as temp:
+        path = Path(temp) / "upload.pcap"
+        path.write_bytes(content)
+        return analyze_pcap(path, model)
 
 
-demo_dir, model_root = DATA_DIR / "demo_pcaps", DATA_DIR / "models"
-has_inputs = lambda p: Path(str(p) + ".match.csv").exists() and "orig_seq_9" in pd.read_csv(str(p) + ".match.csv", nrows=0).columns  # 입력 일치 검사가 가능한 대응표만
-pcaps = sorted(p.stem for p in demo_dir.glob("*.pcap") if has_inputs(p)) if demo_dir.exists() else []
-models = sorted(p.name for p in model_root.glob("track_b_demo_*")) if model_root.exists() else []
+def sample_files(directory):
+    for pcap in sorted(directory.glob("*.pcap")):
+        table = Path(str(pcap) + ".match.csv")
+        if table.is_file() and {f"orig_seq_{i}" for i in range(K)} <= set(pd.read_csv(table, nrows=0).columns):
+            yield pcap
 
-with st.sidebar:
-    st.header("분석할 자료")
-    model_name = st.selectbox("모델", models) if models else None
-    source = st.radio("자료", ["시연 pcap(정답 대응표 있음)", "다른 pcap 올리기(정답 없음)"])
-    path, with_labels = None, False
-    if source.startswith("시연") and pcaps:
-        choice = st.selectbox("시연 pcap", pcaps, index=next((i for i, n in enumerate(pcaps) if n.endswith("_64")), 0))
-        path, with_labels = str(demo_dir / f"{choice}.pcap"), True
-    elif source.startswith("다른"):
-        up = st.file_uploader("classic libpcap(.pcap)", type=["pcap"])
-        if up:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".pcap") as tmp:
-                tmp.write(up.getvalue())
-            path = tmp.name
 
-if not (path and model_name):
-    st.info("왼쪽에서 모델과 pcap을 고르세요.")
-    st.stop()
+def verdict(row):
+    if pd.isna(row.predicted):
+        return "판정 보류"
+    return "정상으로 판정" if row.predicted == "benign" else "공격으로 판정"
 
-sha = file_sha256(path)
-conn, timing = analyze(path, sha, str(model_root / model_name), with_labels)
-if conn.empty:
-    st.info("분석할 연결이 없습니다(데이터가 오간 443 연결 0개).")
-    st.stop()
 
-judged = conn.status.isin(SCORABLE)
-conn = conn.assign(verdict=np.select([judged & (conn.predicted != "benign"), judged], ["공격으로 판정", "정상으로 판정"], "판정 보류"))
-scored_mask = judged & (conn.match == "matched") & conn.input_match if with_labels else pd.Series(False, index=conn.index)
-conn["scoring"] = np.where(scored_mask, "채점", np.where(judged, "채점 제외", "-"))
-if with_labels:
-    attack_row = conn.actual != "benign"
-    conn["result"] = np.select([scored_mask & ~attack_row & (conn.predicted == "benign"), scored_mask & ~attack_row,
-                                scored_mask & attack_row & (conn.predicted != "benign"), scored_mask & attack_row, judged], ["맞힘", "오탐", "잡아낸 공격", "놓친 공격", "채점 제외"], "-")
+def tiles(metrics):
+    html = "".join(
+        f'<div class="metric-tile {tone}"><span class="metric-label">{escape(title)}</span>'
+        f'<strong class="metric-value">{escape(value)}</strong><span class="metric-note">{escape(note)}</span></div>'
+        for title, value, note, tone in metrics
+    )
+    st.html(f'<div class="metric-grid">{html}</div>')
 
-# 첫 화면: 성과와 한계를 같은 크기의 카드로 나란히
-if with_labels:
-    sc = score_connections(conn)
-    scored = conn[scored_mask]
-    attack = scored[scored.actual != "benign"]
-    fp, nb = sc["benign_false_alarms"], sc["benign_scored"]
-    known, new = attack[attack.source == "https_0416"], attack[attack.source == "https_0416_new_victim"]
-    hit = lambda d: int((d.predicted != "benign").sum())
-    cards = st.columns(4)
-    kpi(cards[0], "분석 연결", f"{len(conn):,}개", f"채점 {sc['scored']:,}개 · 채점 제외 {len(conn) - sc['scored']:,}개")
-    kpi(cards[1], "정상 오탐", f"{fp}/{nb}건", "정상을 공격으로 잘못 판정", "ok" if fp == 0 else "bad", "오탐 없음" if fp == 0 else "오탐 있음")
-    if len(new):
-        kpi(cards[2], "알려진 피해자 공격 탐지", f"{hit(known)}/{len(known)}건", "학습에 있던 피해자", "ok" if hit(known) == len(known) else "neutral", "탐지" if hit(known) else None)
-        kpi(cards[3], "새 피해자 공격 탐지", f"{hit(new)}/{len(new)}건", "학습에 없던 피해자", "bad" if hit(new) < len(new) else "ok", "한계 사례")
-        st.caption("알려진 피해자의 공격은 탐지했지만, 학습에 없던 새 피해자의 공격은 이 모델이 놓칩니다.")
-    else:
-        kpi(cards[2], "공격 탐지", f"{hit(attack)}/{len(attack)}건", "공격을 공격(어떤 유형이든)으로 판정", "ok" if hit(attack) == len(attack) else "neutral")
-        kpi(cards[3], "놓친 공격", f"{len(attack) - hit(attack)}건", "공격을 정상으로 판정", "ok" if hit(attack) == len(attack) else "bad")
-        st.caption("학습에 없던 공격 유형·새 피해자는 탐지를 보증하지 않습니다.")
-else:
-    cards = st.columns(4)
-    kpi(cards[0], "분석 연결", f"{len(conn):,}개")
-    for c, v in zip(cards[1:], ["공격으로 판정", "정상으로 판정", "판정 보류"]):
-        kpi(c, v, f"{int((conn.verdict == v).sum())}개")
-    st.caption("정답을 대조할 수 없는 자료라 미탐·오탐은 표시하지 않습니다.")
 
-t1, t2, t3 = st.tabs(["자료·모델", "연결 목록·상세", "평가 요약"])
-meta = load_model(model_root / model_name)[1]
+def victim_results(scored):
+    if "source" not in scored:
+        return []
+    results = []
+    for source, title in VICTIMS:
+        group = scored[scored.source.eq(source) & scored.actual.eq("bruteforce_https")]
+        if group.empty:
+            return []
+        results.append((title, int(group.predicted.ne("benign").sum()), len(group)))
+    return results
 
-with t1:
-    if with_labels:
-        st.write("시험 구간 pcap의 앞부분(64 MiB)을 같은 규칙으로 잘라 만든 **시연용 자료**입니다. 자르는 크기는 모델의 판정 결과를 보지 않고 정했고, "
-                 "처음 만든 HTTPS 10 MiB 자료를 먼저 확인한 뒤 고정한 **시연용으로 추가 구성한 사례**입니다. 정답은 채점에만 쓰고 모델에는 주지 않습니다.")
-    st.write(f"모델: 4클래스 분류기(정상·Probing·Bruteforce-XML·Bruteforce-HTTPS), 연결마다 앞 {meta['k']}개 패킷 길이만 사용, 시드 {meta['seed']}.")
-    with st.expander("자세히 보기(검증 정보)"):
-        st.markdown(f"모델 `{meta['run_id']}` · 원 평가 `{meta['source_eval_id']}` · 입력 원본 `seq`  \n"
-                    f"확률 열 순서(`classes_`): {meta['model_classes']} / 화면 표시 순서: {meta['display_classes']}  \n"
-                    f"기존 평가 예측과 대조: 키 {'일치' if meta['v2_comparison']['keys_equal'] else '불일치'}, 라벨 {meta['v2_comparison']['label_match']:,}/{meta['v2_comparison']['rows']:,}  \n"
-                    f"pcap SHA `{sha[:12]}…`")
 
-with t2:
-    with st.container(border=True):
-        f1c, f2c = st.columns(2)
-        f_verdict = f1c.segmented_control("판정", ["모두", "공격으로 판정", "정상으로 판정", "판정 보류"], default="모두", key="f_verdict") or "모두"
-        f_result = (f2c.segmented_control("채점 결과", ["모두", "잡아낸 공격", "놓친 공격", "오탐"], default="모두", key="f_result") or "모두") if with_labels else "모두"
-    mask = pd.Series(True, index=conn.index)
-    if f_verdict != "모두":
-        mask &= conn.verdict == f_verdict
-    if f_result != "모두":
-        mask &= conn.result == f_result
-    p_cols = [c for c in conn.columns if c.startswith("p_")]
-    view = pd.DataFrame(dict(연결=conn.client_ip + ":" + conn.client_port.astype(str) + " → " + conn.server_ip, 판정=conn.verdict,
-                             확률=conn[p_cols].max(axis=1), 기다린시간_초=conn.observation_wait_s, 채점=conn.scoring))
-    if with_labels:
-        view.insert(2, "결과", conn.result)
-    view = view[mask]
-    left, right = st.columns([3, 2])
-    with left:
-        st.caption(f"{len(view):,}개 연결 — 행을 클릭하면 오른쪽에 상세가 열립니다.")
-        if view.empty:
-            st.info("조건에 맞는 연결이 없습니다. 위 필터를 '모두'로 바꿔 보세요.")
-        # 정답 대조가 있으면 색은 결과(맞힘/놓침)에만 쓰고 판정 칸은 중립색으로 둔다(판정 초록 + 결과 빨강의 모순 신호 방지)
-        styled = view.style.map(lambda v: "background-color:#f1f3f5;color:#3b434b" if with_labels else VERDICT_STYLE.get(v, ""), subset=["판정"])
-        if with_labels:
-            styled = styled.map(lambda v: RESULT_STYLE.get(v, ""), subset=["결과"])
-        event = st.dataframe(styled, on_select="rerun", selection_mode="single-row", hide_index=True, width="stretch", height=430, key="conn_table",
-                             column_config={"확률": st.column_config.NumberColumn(format="%.2f"), "기다린시간_초": st.column_config.NumberColumn("기다린 시간(초)", format="%.2f")})
-        st.caption("'기다린 시간'은 연결이 시작된 뒤 판정에 필요한 패킷이 도착하기까지 걸린 시간(패킷 시각 기준)입니다. 판정은 나왔지만 정답을 대조할 수 없는 연결은 '채점 제외'로 표시하며, 사유별 건수는 평가 요약 탭에 있습니다.")
-    with right:
-        rows = event.selection.rows if event and event.selection else []
-        if view.empty:
-            st.stop()
-        r = conn.loc[view.index[rows[0] if rows else 0]]
-        prob = max(r[f"p_{c}"] for c in CLASSES) if r.status in SCORABLE else None
-        with st.container(border=True):
-            st.markdown(f'<div class="detail-title">{r.client_ip}:{r.client_port} → {r.server_ip}</div>', unsafe_allow_html=True)
-            scored_row = with_labels and r.scoring == "채점"
-            verdict_tone = "neutral" if scored_row else {"공격으로 판정": "bad", "정상으로 판정": "ok"}.get(r.verdict, "neutral")
-            verdict_text = r.verdict if prob is None else f"{NAME_KR[r.predicted]}로 판정 · 확신 {prob:.0%}"
-            result_html = ""
-            if scored_row:
-                good = r.result in ("맞힘", "잡아낸 공격")
-                result_html = f'<span class="pill {"ok" if good else "bad"}">{r.result}</span>'
-            st.markdown(f'<span class="pill {verdict_tone}" style="margin-left:0">{verdict_text}</span>{result_html}', unsafe_allow_html=True)
-            if scored_row and r.result in ("놓친 공격", "오탐"):
-                st.markdown(f'<div class="miss-line">정답은 {NAME_KR[r.actual]}입니다. 확신 {prob:.0%}로 판정했지만 {"놓쳤습니다" if r.result == "놓친 공격" else "오탐입니다"}.</div>', unsafe_allow_html=True)
-            elif scored_row:
-                st.write(f"정답은 {NAME_KR[r.actual]}입니다.")
-            w = r.observation_wait_s
-            if r.verdict == "판정 보류":
-                st.write(f"{STATUS_KR[r.status]}.")
-            elif r.status == "reached_k":
-                st.caption(f"연결이 시작된 지 **{w:.2f}초** 만에 앞 10개 패킷을 모아 판정했습니다.")
-            else:
-                st.caption(f"패킷이 10개에 못 미치는 짧은 연결이라, 연결이 끝난 것을 확인한 **{w:.2f}초** 시점에 판정했습니다.")
-            lens = [r[f"len_{j}"] for j in range(K)]
-            st.bar_chart(pd.DataFrame({"클라이언트→서버": [max(v, 0) for v in lens], "서버→클라이언트": [max(-v, 0) for v in lens]}, index=range(1, K + 1)),
-                         color=["#0972d3", "#8a5a00"], height=220, x_label="패킷 순번(앞 10개)", y_label="길이(바이트)")
-            with st.expander("자세히 보기(기술 정보)"):
-                st.write(f"상태: {STATUS_KR[r.status]} · 데이터가 오간 패킷 수 {int(r.payload_packets)}개")
-                if prob is not None:
-                    st.dataframe(pd.DataFrame({"클래스": [NAME_KR[c] for c in CLASSES], "확률": [float(r[f'p_{c}']) for c in CLASSES]}), hide_index=True,
-                                 column_config={"확률": st.column_config.ProgressColumn("확률", min_value=0.0, max_value=1.0, format="%.3f")})
+def victim_panel(results):
+    lines = []
+    for title, hits, total in results:
+        ratio = 100 * hits / total
+        lines.append(
+            f'<div class="compare-row"><span>{title}</span>'
+            f'<div class="compare-track {"missed" if not hits else ""}"><span style="width:{ratio:.4f}%"></span></div>'
+            f'<strong>{hits}/{total}</strong></div>'
+        )
+    st.html(
+        '<section aria-label="HTTPS 피해자별 탐지">' + "".join(lines) + '</section>'
+    )
 
-with t3:
+
+def timeline_panel(conn):
+    a, b = st.columns([1, 2])
+    interval = a.selectbox("집계 간격", [15, 30, 60], index=1, format_func=lambda seconds: f"{seconds}초")
+    visible = b.multiselect("표시할 판정", VERDICTS, default=VERDICTS)
+    if not visible:
+        st.info("그래프에 표시할 판정을 선택하세요.")
+        return
+    elapsed = conn.start_ts - conn.start_ts.min()
+    buckets = (elapsed // interval).astype(int)
+    counts = pd.crosstab(buckets, conn.apply(verdict, axis=1)).reindex(
+        index=range(int(buckets.max()) + 1), columns=list(visible), fill_value=0,
+    )
+    counts.index = counts.index * interval
+    plot = counts.rename_axis("경과 초").reset_index().melt(id_vars="경과 초", var_name="판정", value_name="연결 수")
+    chart = alt.Chart(plot).mark_line(point=True, strokeWidth=1.7).encode(
+        x=alt.X("경과 초:Q", title="첫 연결 이후 경과 시간 (초)", axis=alt.Axis(tickMinStep=interval)),
+        y=alt.Y("연결 수:Q", title=f"연결 수 / {interval}초", axis=alt.Axis(tickMinStep=1)),
+        color=alt.Color("판정:N", scale=alt.Scale(domain=list(VERDICTS), range=list(COLORS)),
+                        legend=alt.Legend(orient="bottom", title=None)),
+        tooltip=[alt.Tooltip("경과 초:Q", format=".0f"), "판정:N", "연결 수:Q"],
+    ).properties(height=225).configure_view(stroke=None)
+    st.altair_chart(chart, width="stretch")
+
+
+def connection_panel(conn, scored_ids, capture_id):
+    view = conn.assign(
+        판정=conn.apply(verdict, axis=1),
+        유형=conn.predicted.map(NAMES).fillna("—"),
+        연결=conn.client_ip + ":" + conn.client_port.astype(str) + " → " + conn.server_ip,
+        채점=conn.index.isin(scored_ids),
+    )
+    labels = ["공격으로 판정", "정상으로 판정", "판정 보류"]
+    has_labels = "actual" in conn
+    choices = ["전체", *labels, *([MISSED] if has_labels else [])]
+    if st.session_state.get("connection_filter") not in choices:
+        st.session_state.connection_filter = "전체"
+    pick = st.radio("연결 필터", choices, horizontal=True, key="connection_filter")
+    if pick == MISSED:
+        view = view[view.채점 & view.actual.ne("benign") & view.predicted.eq("benign")]
+        st.caption(f"{len(view):,}건 · 실제 공격이었지만 모델이 정상으로 판정한 연결")
+    elif pick != "전체":
+        view = view[view.판정.eq(pick)]
+    if view.empty:
+        st.info("이 판정에 해당하는 연결이 없습니다.")
+        return
+    view = view.sort_values("판정", key=lambda v: v.map({label: i for i, label in enumerate(labels)}), kind="stable")
+    palette = dict(zip(labels, ("#b3260e", "#1d6b02", "#3b434b")))
+    columns = ["판정", "유형", "연결", "observation_wait_s"]
+    view["채점 상태"] = view.채점.map({True: "채점함", False: "채점 제외"})
+    if has_labels:
+        attack = view.actual.ne("benign")
+        view["결과"] = np.select(
+            [view.채점 & ~attack & view.predicted.eq("benign"), view.채점 & ~attack, view.채점 & attack & view.predicted.ne("benign"), view.채점 & attack],
+            ["맞힘", "오탐", "잡아낸 공격", MISSED], "—")
+        view["실제 유형"] = view.actual.map(NAMES).fillna("—")
+        columns.extend(["결과", "실제 유형", "채점 상태"])
+    table = view[columns].rename(columns={"observation_wait_s": "관측 대기시간 (초)"})
+    # 정답 대조가 있으면 색은 결과(맞힘/놓침)에만 쓰고 판정 칸은 중립색으로 둔다(판정 초록 + 결과 빨강의 모순 신호 방지)
+    verdict_style = (lambda value: "color:#3b434b;font-weight:700") if has_labels else (lambda value: f"color:{palette[value]};font-weight:700")
+    result_style = {"맞힘": "color:#1d6b02", "잡아낸 공격": "color:#1d6b02;font-weight:700", MISSED: "background-color:#fdeceb;color:#b3260e;font-weight:700",
+                    "오탐": "background-color:#fdeceb;color:#b3260e;font-weight:700"}
+    styled = table.style.map(verdict_style, subset=["판정"])
+    if has_labels:
+        styled = styled.map(lambda value: result_style.get(value, ""), subset=["결과"])
+    selected = st.dataframe(
+        styled,
+        hide_index=True, on_select="rerun", selection_mode="single-row", height=300, width="stretch",
+        key=f"connections-{capture_id}-{pick}",
+        column_config={"관측 대기시간 (초)": st.column_config.NumberColumn(format="%.3f")},
+    ).selection.rows
+    if not selected:
+        if pick == MISSED:
+            st.caption("첫 번째 미탐 연결의 상세입니다. 표에서 다른 연결을 선택할 수 있습니다.")
+            selected = [0]
+        else:
+            st.caption("연결 상세를 보려면 표에서 한 행을 선택하세요.")
+            return
+    row = view.iloc[selected[0]]
+    top, chart = st.columns([1, 2])
+    with top:
+        st.subheader(row.판정)
+        st.write(row.유형)
+        st.caption(STATES[row.status])
+        if pd.notna(row.observation_wait_s):
+            st.metric("관측 대기시간", f"{row.observation_wait_s:.3f}초")
+        if has_labels and row.채점 and row.actual != "benign" and row.predicted == "benign":
+            st.warning(f"미탐 · 실제 {NAMES[row.actual]} → 모델 판정 정상")
+            st.caption(f"정상에 대한 모델 출력 점수 {row.p_benign:.1%}")
+        elif has_labels and pd.notna(row.actual):
+            st.caption(f"시험 자료의 정답 · {NAMES[row.actual]}")
+    with chart:
+        st.caption("앞 10개 패킷의 길이 · 양수는 전송, 음수는 응답")
+        st.bar_chart(pd.Series([row[f"len_{i}"] for i in range(K)], index=range(1, K + 1)), height=180)
+    if pd.notna(row.predicted):
+        with st.expander("유형별 모델 출력"):
+            st.bar_chart(pd.Series({NAMES[c]: row[f"p_{c}"] for c in CLASSES}), height=170)
+
+
+def evaluation_panel(conn, score, timing, meta, capture_id):
     left, right = st.columns(2)
     with left:
-        with st.container(border=True):
-            st.header("이 자료의 채점 결과(시드 0)")
-            if with_labels:
-                s = score_connections(conn)
-                st.write(f"전체 연결 {s['total']}개(분모: 데이터가 오간 연결) · 정답 확인 {s['matched']}개 · **실제 채점 {s['scored']}개**")
-                reasons = pd.DataFrame([
-                    ("연결 시작을 관측하지 못한 연결", s["excluded_midstream"]),
-                    ("종료를 확인하지 못한 짧은 연결", s["excluded_short_unconfirmed"]), ("종료 확인 뒤에도 데이터가 이어진 짧은 연결", s["excluded_late_payload"]),
-                    ("그 밖에 정답 확인 불가", s["unmatched"] - s["excluded_midstream_unmatched"]), ("정답 후보가 여러 개", s["ambiguous"]), ("입력 불일치", s["excluded_input_mismatch"])],
-                    columns=["채점 제외 사유", "연결 수"])
-                st.dataframe(reasons, hide_index=True, width="stretch")
-                if s["excluded_midstream_unmatched"]:
-                    st.caption(f"연결 시작을 관측하지 못한 연결 중 {s['excluded_midstream_unmatched']}개는 정답 대응표에 없어 확인하지 못했고, 합계에 중복 계산하지 않았습니다.")
-                st.write(f"앞 10개 패킷에 못 미친 연결 {s['short_total']}개({s['short_ratio']:.1%}) 중 종료 확인 후 판정 {s['short_closed_padded']}개 · 정상 오탐 {s['benign_false_alarms']} / 정상 채점 {s['benign_scored']}")
-                cm = s["confusion"].rename(index=NAME_KR, columns=NAME_KR)
-                cm.index.name, cm.columns.name = "실제", "예측"
-                st.dataframe(cm.style.map(lambda v: "font-weight:700;background-color:#e6f0fa" if v > 0 else "color:#9aa3ad"), width="stretch")
-                if "source" in conn:
-                    ok = conn[scored_mask]
-                    by = ok.assign(맞힘=ok.predicted == ok.actual).groupby(["source", "actual"]).agg(채점=("맞힘", "size"), 맞힘=("맞힘", "sum")).reset_index()
-                    by["재현율"] = by.맞힘 / by.채점
-                    by["그룹"] = by.source.map(SOURCE_KR).fillna(by.source)
-                    st.caption("그룹별 채점(HTTPS는 피해자별). 새 피해자 .88.81은 학습에 없던 한계 사례입니다.")
-                    st.dataframe(by[["그룹", "actual", "채점", "맞힘", "재현율"]].rename(columns={"actual": "실제"}).assign(실제=lambda d: d.실제.map(NAME_KR)), hide_index=True,
-                                 column_config={"재현율": st.column_config.NumberColumn(format="%.3f")})
-                st.caption("이 시연 자료의 결과이며 연구 전체 성능이 아닙니다.")
-            else:
-                st.info("정답 대응표가 없는 pcap이라 채점하지 않습니다.")
+        st.subheader("이 파일의 채점")
+        if score is None:
+            st.info("정답 자료가 있는 시연 파일을 선택하면 채점 결과가 표시됩니다.")
+        else:
+            st.write(f"정답 매칭 **{score['matched']:,}개** · 실제 채점 **{score['scored']:,}개**")
+            st.dataframe(score["confusion"].rename(index=NAMES, columns=NAMES), width="stretch")
+            st.caption("행은 실제 유형, 열은 모델이 판정한 유형입니다.")
+            st.caption(f"10개 미도달 {score['short_total']:,}개 · 그중 종료 확인 후 판정 {score['short_closed_padded']:,}개")
+            with st.expander("채점 제외 사유"):
+                exclusions = {
+                    "연결 시작을 관측하지 못함": score["excluded_midstream"],
+                    "종료를 확인하지 못함": score["excluded_short_unconfirmed"],
+                    "종료 뒤 추가 데이터 관측": score["excluded_late_payload"],
+                    "그 밖의 정답 매칭 실패": score["unmatched"] - score["excluded_midstream_unmatched"],
+                    "정답 후보가 여러 개": score["ambiguous"],
+                    "원본과 입력이 다름": score["excluded_input_mismatch"],
+                }
+                st.dataframe(pd.Series(exclusions, name="연결 수"), width="stretch")
+                if score["excluded_midstream_unmatched"]:
+                    st.caption(f"중간 시작 연결 중 {score['excluded_midstream_unmatched']}개는 정답 매칭에도 실패했습니다.")
     with right:
-        with st.container(border=True):
-            st.header("기존 평가 요약")
-            st.caption(f"평가 ID {V2} · 전체 시험 3시드 평균")
-            f = ROOT / "outputs/results" / f"track_b_four_class_{V2}" / "summary.csv"
-            if f.exists():
-                row = pd.read_csv(f).query("kind == 'seq' and k == 10 and model == 'rf'").iloc[0]
-                st.metric("macro-F1(전체 시험)", f"{row.macro_f1:.4f}")
-                st.dataframe(pd.DataFrame({"클래스": [NAME_KR[c] for c in CLASSES], "재현율(3시드 평균)": [float(row[f"recall_{c}"]) for c in CLASSES]}), hide_index=True,
-                             column_config={"재현율(3시드 평균)": st.column_config.NumberColumn(format="%.3f")})
-                st.caption("새 피해자 .88.81 공격은 전부 정상으로 판정돼(재현율 0) 전체 값이 낮고, 이를 뺀 4클래스는 0.999 이상이나 각 유형이 서로 다른 도구·서버·캡처에서 나와 쉬운 구분입니다. 시연 모델은 시드 0 하나이며 이 표는 3시드 평균입니다.")
-            else:
-                st.info("평가 요약 파일이 이 브랜치에 없습니다.")
+        st.subheader("기존 전체 시험")
+        path = ROOT / "outputs" / "results" / f"track_b_four_class_{V2}" / "summary.csv"
+        if path.is_file():
+            row = pd.read_csv(path).query("kind == 'seq' and k == 10 and model == 'rf'").iloc[0]
+            st.metric("Macro-F1 · 3시드 평균", f"{row.macro_f1:.4f}")
+            st.dataframe(pd.Series({NAMES[c]: row[f"recall_{c}"] for c in CLASSES}, name="재현율"), width="stretch")
+        st.caption(f"평가 ID · track_b_four_class_{V2}")
+    st.subheader("시간 측정")
+    reached = conn.loc[conn.status.eq("reached_k"), "observation_wait_s"]
+    latency = f"{reached.median():.3f}초" if not reached.empty else "—"
+    a, b = st.columns(2)
+    a.metric("이 파일의 분석 처리시간", f"{timing['total_s']:.3f}초")
+    b.metric("10개 관측까지 걸린 시간 · 중앙값", latency)
+    st.caption("관측 시간은 캡처의 패킷 시각 기준입니다. 계획서의 10MB·연결당 10ms 조건은 이 화면 측정과 별도입니다.")
+    with st.expander("모델과 파일 정보"):
+        st.write(f"모델 {meta['run_id']} · 원본 길이 시퀀스 · 시드 {meta['seed']} · 앞 {meta['k']}개")
+        cmp = meta["v2_comparison"]
+        st.write(f"기존 시드 0 시험 예측 라벨 일치 {cmp['label_match']:,}/{cmp['rows']:,} · 시험 키 {'일치' if cmp['keys_equal'] else '불일치'}")
+        st.code(capture_id, language=None)
+        st.caption("64MiB 시연 자료는 최초 10MiB 검토 후 시험 라벨 구성으로 선정한 별도 사례입니다.")
+
+
+st.set_page_config(page_title="암호화 트래픽 분석", layout="wide", initial_sidebar_state="expanded")
+st.html(CSS + """
+<header class="console-title">
+  <p><span>분석 콘솔</span> &nbsp;›&nbsp; HIKARI-2021</p>
+  <h1>암호화 트래픽 분석</h1>
+  <p class="hint">저장된 pcap의 연결별 판정과 시험 자료의 탐지 결과를 확인합니다.</p>
+</header>
+""")
+demo_dir, models_dir = DATA_DIR / "demo_pcaps", DATA_DIR / "models"
+models = sorted(p for p in models_dir.glob("track_b_demo_*") if (p / "metadata.json").is_file() and (p / "model.joblib").is_file())
+if not models:
+    st.info("시연 모델을 준비한 뒤 다시 열어 주세요.")
+    st.stop()
+with st.sidebar:
+    st.header("분석 콘솔")
+    page = st.radio("메뉴", ["트래픽 개요", "연결 목록", "평가 근거"],
+                    label_visibility="collapsed", key="console_page")
+    with st.expander("모델 설정"):
+        model_path = st.selectbox("저장 모델", models, index=len(models) - 1, format_func=lambda p: p.name.removeprefix("track_b_demo_"))
+        st.caption("4개 유형 · 앞 10개 데이터 패킷")
+
+left, right = st.columns([1, 2])
+source = left.radio("자료 종류", ["시연 자료", "파일 업로드"], horizontal=True)
+samples = list(sample_files(demo_dir)) if source == "시연 자료" else []
+sample = right.selectbox("분석할 시연 파일", samples, format_func=lambda p: FILES.get(p.stem, p.stem), placeholder="시연 파일 없음") if source == "시연 자료" else None
+upload = right.file_uploader("분석할 pcap 파일", type=["pcap"]) if source == "파일 업로드" else None
+if sample is None and upload is None:
+    st.info("시연 파일을 준비하거나 pcap 파일을 업로드해 주세요.")
+    st.stop()
+try:
+    _, meta = get_model(str(model_path))
+    if sample is not None:
+        capture_id = file_sha256(sample)
+        conn, timing = analyze_sample(str(sample), capture_id, file_sha256(str(sample) + ".match.csv"), str(model_path))
+    else:
+        content = upload.getvalue()
+        capture_id = sha256(content).hexdigest()
+        conn, timing = analyze_upload(content, str(model_path))
+except (ValueError, RuntimeError, OSError) as error:
+    st.error(f"파일을 분석할 수 없습니다. {error}")
+    st.stop()
+if conn.empty:
+    st.info("분석할 연결이 없습니다. 데이터가 있는 HTTPS 연결을 포함한 pcap을 선택해 주세요.")
+    st.stop()
+
+score = score_connections(conn) if sample is not None else None
+scored = conn[conn.status.isin(SCORABLE) & conn.match.eq("matched") & conn.input_match] if score is not None else conn.iloc[:0]
+victims = victim_results(scored)
+metrics = [("분석한 연결", f"{len(conn):,}", "데이터가 있는 HTTPS 연결", "")]
+if score is not None:
+    attacks = scored[scored.actual.ne("benign")]
+    hits = int(attacks.predicted.ne("benign").sum())
+    missed_count = len(attacks) - hits
+    detection_metrics = [
+        (title, f"{detected:,}/{total:,}", "채점한 공격 중 탐지", "miss" if detected == 0 else "")
+        for title, detected, total in victims
+    ] if victims else [
+        ("공격 탐지", f"{hits:,}/{len(attacks):,}", "정답이 공격인 연결 중", ""),
+    ]
+    metrics += [
+        ("채점한 연결", f"{len(scored):,}", f"채점 제외 {len(conn) - len(scored):,}개", ""),
+        *detection_metrics,
+        ("놓친 공격", f"{missed_count:,}", "정상으로 판정한 공격", "miss"),
+        ("정상 오탐", f"{score['benign_false_alarms']:,}/{score['benign_scored']:,}", "정답이 정상인 연결 중", ""),
+    ]
+else:
+    metrics += [
+        ("공격으로 판정", f"{int((conn.predicted.notna() & conn.predicted.ne('benign')).sum()):,}", "모델 출력", ""),
+        ("판정 보류", f"{int(conn.predicted.isna().sum()):,}", "판정에 필요한 정보 부족", ""),
+    ]
+st.info("저장된 pcap의 오프라인 분석입니다. 연결마다 앞쪽 데이터 패킷을 최대 10개 사용합니다. "
+        "학습에 없던 공격 유형이나 새 피해자에 대한 탐지는 보장하지 않습니다.")  # 모든 페이지 위에 고정
+if page == "트래픽 개요":
+    if sample is not None:
+        st.caption("시연용으로 추가 구성한 자료입니다. 최초 HTTPS 10MiB 결과를 확인한 뒤 "
+                   "시험 라벨 구성으로 64MiB 분량을 정했습니다.")
+    st.subheader("트래픽 요약")
+    tiles(metrics)
+    if score is not None:
+        st.caption(f"정답 매칭 {score['matched']:,}개 · 채점 제외 {len(conn) - len(scored):,}개")
+        if missed_count:
+            st.button(f"놓친 공격 {missed_count:,}건 보기", on_click=lambda: st.session_state.update(
+                console_page="연결 목록", connection_filter=MISSED))
+    chart_col, result_col = st.columns([2, 1])
+    with chart_col, st.container(border=True):
+        st.subheader("시간대별 연결 수")
+        st.caption("캡처의 연결 시작 시각 기준 · 모델 판정별 집계")
+        timeline_panel(conn)
+    with result_col, st.container(border=True):
+        if victims:
+            st.subheader("HTTPS 피해자별 탐지")
+            victim_panel(victims)
+            st.caption("분모는 이 파일에서 채점한 공격 연결 수입니다.")
+        else:
+            st.subheader("판정별 연결 수")
+            counts = conn.apply(verdict, axis=1).value_counts().reindex(VERDICTS, fill_value=0)
+            st.dataframe(counts.rename("연결 수"), width="stretch")
     with st.container(border=True):
-        st.header("처리시간 vs 관측 대기시간(별도)")
-        reached, padded = conn[conn.status == "reached_k"].observation_wait_s, conn[conn.status == "short_closed_padded"].observation_wait_s
-        st.write(f"프로그램 처리시간(계산에 걸린 시간): 파일 읽기·연결 조립 {timing['parse_and_assemble_s']:.3f}s · 특징 만들기 {timing['features_s']:.3f}s · 예측 {timing['predict_s']:.3f}s "
-                 f"(합 {timing['total_s']:.3f}s, 연결 {timing['connections']:,}개, 이 노트북 측정)  \n"
-                 f"관측 대기시간(패킷이 도착하기를 기다린 시간, 패킷 시각 기준): 앞 10개 패킷을 모두 관측한 연결은 중앙값 {reached.median():.3f}s · 90% {reached.quantile(0.9):.3f}s"
-                 f" / 10개에 못 미쳐 종료 확인 후 판정한 연결은 연결 시작~종료 확인까지 중앙값 {padded.median():.3f}s")
+        st.subheader("공격으로 판정된 연결")
+        preview = conn[conn.predicted.notna() & conn.predicted.ne("benign")]
+        st.caption(f"{len(preview):,}개 · 최대 8개 표시. 연결 상세는 왼쪽의 연결 목록에서 확인할 수 있습니다.")
+        if not preview.empty:
+            summary = preview.head(8).assign(유형=lambda x: x.predicted.map(NAMES))
+            st.dataframe(summary[["client_ip", "server_ip", "유형", "observation_wait_s"]].rename(
+                columns={"client_ip": "출발지", "server_ip": "목적지", "observation_wait_s": "관측 대기시간 (초)"}
+            ), width="stretch", hide_index=True, column_config={"관측 대기시간 (초)": st.column_config.NumberColumn(format="%.3f")})
+elif page == "연결 목록":
+    st.subheader("연결 목록")
+    connection_panel(conn, scored.index, capture_id)
+else:
+    evaluation_panel(conn, score, timing, meta, capture_id)
