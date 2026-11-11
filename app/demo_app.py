@@ -52,7 +52,7 @@ html, body, [data-testid="stApp"], button, input, textarea {font-family:"Pretend
 .callout.info {background:#e8f1fa;border-color:#1768ad}
 .callout.bad {background:#fdf2f1;border-color:#b3260e}
 .callout.hold {background:#eef0f3;border-color:#747d8b}
-.key-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:4px 0 14px}
+.key-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:4px 0 14px}
 .key-card {background:#fff;border:1px solid #c5ccd6;border-radius:6px;padding:16px 20px;box-shadow:0 1px 2px rgba(24,37,52,.08)}
 .key-card.miss {background:#fdf2f1;border-color:#e8b4ad}
 .key-card .metric-label {font-size:1rem;font-weight:600;color:#182534}
@@ -253,13 +253,13 @@ def connection_panel(conn, scored_ids, capture_id):
 
 def evaluation_panel(conn, score, timing, meta, capture_id):
     left, right = st.columns(2)
-    with left:
+    with left, st.container(border=True):
         st.subheader("이 파일의 채점")
         if score is None:
             st.info("정답 자료가 있는 시연 파일을 선택하면 채점 결과가 표시됩니다.")
         else:
             st.write(f"정답 매칭 **{score['matched']:,}개** · 실제 채점 **{score['scored']:,}개**")
-            st.dataframe(score["confusion"].rename(index=NAMES, columns=NAMES), width="stretch")
+            st.dataframe(score["confusion"].rename(index=NAMES, columns=NAMES).rename_axis(index="실제 유형", columns=None), width="stretch")
             st.caption("행은 실제 유형, 열은 모델이 판정한 유형입니다.")
             st.caption(f"10개 미도달 {score['short_total']:,}개 · 그중 종료 확인 후 판정 {score['short_closed_padded']:,}개")
             with st.expander("채점 제외 사유"):
@@ -274,20 +274,19 @@ def evaluation_panel(conn, score, timing, meta, capture_id):
                 st.dataframe(pd.Series(exclusions, name="연결 수"), width="stretch")
                 if score["excluded_midstream_unmatched"]:
                     st.caption(f"중간 시작 연결 중 {score['excluded_midstream_unmatched']}개는 정답 매칭에도 실패했습니다.")
-    with right:
+    with right, st.container(border=True):
         st.subheader("기존 전체 시험")
         path = ROOT / "outputs" / "results" / f"track_b_four_class_{V2}" / "summary.csv"
         if path.is_file():
             row = pd.read_csv(path).query("kind == 'seq' and k == 10 and model == 'rf'").iloc[0]
-            st.metric("Macro-F1 · 3시드 평균", f"{row.macro_f1:.4f}")
-            st.dataframe(pd.Series({NAMES[c]: row[f"recall_{c}"] for c in CLASSES}, name="재현율"), width="stretch")
+            tiles([("Macro-F1 · 3시드 평균", f"{row.macro_f1:.4f}", "전체 시험 기준", "key")])
+            st.dataframe(pd.Series({NAMES[c]: f"{row[f'recall_{c}']:.1%}" for c in CLASSES}, name="재현율"), width="stretch")
         st.caption(f"평가 ID · track_b_four_class_{V2}")
     st.subheader("시간 측정")
     reached = conn.loc[conn.status.eq("reached_k"), "observation_wait_s"]
     latency = f"{reached.median():.3f}초" if not reached.empty else "—"
-    a, b = st.columns(2)
-    a.metric("이 파일의 분석 처리시간", f"{timing['total_s']:.3f}초")
-    b.metric("10개 관측까지 걸린 시간 · 중앙값", latency)
+    tiles([("이 파일의 분석 처리시간", f"{timing['total_s']:.3f}초", "프로그램 처리시간", "key"),
+           ("10개 관측까지 걸린 시간 · 중앙값", latency, "캡처 패킷 시각 기준", "key")])
     st.caption("관측 시간은 캡처의 패킷 시각 기준입니다. 계획서의 10MB·연결당 10ms 조건은 이 화면 측정과 별도입니다.")
     with st.expander("모델과 파일 정보"):
         st.write(f"모델 {meta['run_id']} · 원본 길이 시퀀스 · 시드 {meta['seed']} · 앞 {meta['k']}개")
