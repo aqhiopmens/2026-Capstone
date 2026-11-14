@@ -1,0 +1,19 @@
+{
+  "run_id": "2026-11-14_v1",
+  "flows_sha256": {
+    "processed\\track_b_https_2026-11-02_v1\\flows.csv": "1096cf8f352870eafe3a097cef5592cb7989df58a8c0ac1d6ced44e1100bf07b",
+    "processed\\track_b_2026-10-31_v3\\flows.csv": "56984701746445874599587ddc8f560ba016c576ca1f1e2592680b25ff314aa1",
+    "processed\\track_b_https_probing_2026-11-08_v1\\flows.csv": "b33dc2724762d9d2f3147f8e04b19f7cb2c508b2a846923218e92cacaee8310e"
+  },
+  "end_evidence_sha256": "0205c9408a9f0156aaa233dbbe45bd17870796c167a592fafbe8ccca5932754b",
+  "code_sha256": {
+    "src/track_b/staged_end.py": "709d5d384e8c43d425d2851c3acd358861c299522c7ba777368af3a775b9b613",
+    "src/track_b/staged.py": "777f5b79190c763827942762a42889a9c11ac1e1e1bc01bc5ce124446313716a"
+  },
+  "note": "종료 근거=RST 또는 양방향 FIN. 원본 pcap은 크기가 커서 SHA를 계산하지 않음(파일 크기 기록)",
+  "pcap_sizes": {
+    "Friday_2021-04-16_2304.pcap": 5351944192,
+    "Saturday_2021-04-17_0357.pcap": 644815820,
+    "Sunday_2021-05-02_1206.pcap": 2308628480
+  }
+}
