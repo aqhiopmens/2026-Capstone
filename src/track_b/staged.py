@@ -65,7 +65,7 @@ _ATTACK_IDX = [LABELS.index(c) for c in ATTACK_LABELS]
 _BENIGN_IDX = LABELS.index("benign")
 
 
-def decide_continuous(proba, payload_packets, ended, midstream, tau):
+def decide_continuous(proba, payload_packets, ended, midstream, tau, k_start=1):
     """연속 판정(prereg §1). proba: (n, K, 4) LABELS 순서, 열 j는 k=j+1개 입력의 확률(K=20이 기본, 마지막 열이 마지막 확인).
 
     - 공격 경보: 실제 입력인 시점(k <= payload)에서 공격 세 클래스 중 최대 확률 >= τ이면 즉시 경보, 그 클래스를 유형으로 고정.
@@ -78,7 +78,8 @@ def decide_continuous(proba, payload_packets, ended, midstream, tau):
     n, K, _ = proba.shape
     attack = proba[:, :, _ATTACK_IDX]
     amax, aarg = attack.max(axis=2), attack.argmax(axis=2)
-    valid = np.arange(1, K + 1)[None, :] <= payload[:, None]  # 실제 입력인 시점
+    ks = np.arange(1, K + 1)[None, :]
+    valid = (ks <= payload[:, None]) & (ks >= k_start)        # 실제 입력인 시점(k_start 이전은 경보 확인 안 함, prereg 대체 규칙 k=4..20)
     padded_last = (payload < K) & ended & ~midstream           # 종료 근거가 있는 짧은 연결: 마지막 확인만 0패딩 입력
     valid[:, K - 1] |= padded_last
     valid[midstream] = False                                   # midstream은 점수를 내지 않는다

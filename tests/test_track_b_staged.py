@@ -103,6 +103,18 @@ class DecideContinuousTests(unittest.TestCase):
         self.assertEqual((dec.status[0], dec.predicted[0], dec.stage_k[0]), (DECIDED, "bruteforce_https", 1))
 
 
+class KStartTests(unittest.TestCase):
+    def test_k_start_ignores_alerts_before_the_first_allowed_check(self):
+        from src.track_b.staged import decide_continuous
+
+        low, attack = [0.9, 0.1, 0, 0], [0.1, 0.9, 0, 0]
+        proba = probs(low, attack, low, attack, low)[None, :, :]  # K=5: k=2와 k=4에서 공격 0.9
+        args = (proba, np.array([8]), np.zeros(1, bool), np.zeros(1, bool))
+
+        self.assertEqual(decide_continuous(*args, tau=0.8).stage_k[0], 2)               # 기본: k=1부터
+        self.assertEqual(decide_continuous(*args, tau=0.8, k_start=4).stage_k[0], 4)    # 대체 규칙 k=4..: k=2 경보는 무시
+
+
 class ContinuousTimeTests(unittest.TestCase):
     def test_first_alert_time_is_the_kth_payload_arrival(self):
         from src.track_b.staged import decide_continuous, decision_time
