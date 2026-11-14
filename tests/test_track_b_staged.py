@@ -1,0 +1,225 @@
+"""단계적 판정(staged) 경계 테스트. 합성 입력, 기대값은 손으로 계산한 값(prereg §1 규칙)."""
+
+import unittest
+
+import numpy as np
+import pandas as pd
+
+from src.track_b.staged import DECIDED, HOLD_CONF, HOLD_INPUT, LABELS, decide
+
+
+def probs(*rows):
+    return np.array(rows, dtype=float)
+
+
+class DecideTests(unittest.TestCase):
+    def test_labels_follow_sklearn_classes_order(self):
+        # 확률 열 순서는 RF classes_ 사전순. 표시 순서(CLASSES)와 다르다.
+        self.assertEqual(LABELS, ("benign", "bruteforce_https", "bruteforce_xml", "probing"))
+
+    def test_confirms_at_first_stage_reaching_tau_including_benign(self):
+        # 연결 4개, 단계 (5, 10), τ=0.8
+        proba = np.stack([
+            probs([0.9, 0.1, 0, 0], [0.9, 0.1, 0, 0]),      # A: k=5에서 정상 확정(정상 확정도 확정)
+            probs([0.4, 0.6, 0, 0], [0.1, 0.85, 0.05, 0]),  # B: k=5 미만 → k=10에서 HTTPS 확정
+            probs([0.5, 0.5, 0, 0], [0.6, 0.4, 0, 0]),      # C: 끝까지 미만 → 확신 부족
+            probs([0.5, 0.5, 0, 0], [0.5, 0.5, 0, 0]),      # D: payload 7, 종료 근거 없음 → 입력 부족
+        ])
+        payload = np.array([12, 12, 12, 7])
+        ended = np.zeros(4, dtype=bool)
+        midstream = np.zeros(4, dtype=bool)
+
+        dec = decide(proba, payload, ended, midstream, stages=(5, 10), tau=0.8)
+
+        self.assertEqual(list(dec.status), [DECIDED, DECIDED, HOLD_CONF, HOLD_INPUT])
+        self.assertEqual(list(dec.stage_k), [5, 10, 10, 10])
+        self.assertEqual(list(dec.predicted), ["benign", "bruteforce_https", "", ""])
+
+
+    def test_padded_stage_is_final_midstream_holds_and_tau_boundary_is_inclusive(self):
+        low, high = [0.5, 0.5, 0, 0], [0.9, 0.1, 0, 0]
+        proba = np.stack([
+            probs(low, high),                  # E: payload 7, 종료 근거 있음 → k=10 padded 판정
+            probs(low, high),                  # F: payload 3, 종료 근거 있음 → k=5가 padded 마지막 단계, 미만이라 확신 부족
+            probs(high, high),                 # G: midstream → 입력 부족
+            probs([0.95, 0.05, 0, 0], high),   # H: conf 0.95는 부동소수로 τ=0.95와 경계(>= 포함)
+        ])
+        dec = decide(proba, np.array([7, 3, 12, 12]), np.array([True, True, False, False]),
+                     np.array([False, False, True, False]), stages=(5, 10), tau=0.95 - 0.0)
+        # E는 k=5에서 0.5 < τ → k=10에서 0.9 < 0.95 → padded 마지막 단계이므로 확신 부족
+        self.assertEqual(list(dec.status), [HOLD_CONF, HOLD_CONF, HOLD_INPUT, DECIDED])
+        self.assertEqual(list(dec.stage_k), [10, 5, 5, 5])
+        self.assertEqual(list(dec.padded), [True, True, False, False])
+
+        dec = decide(proba[:1], np.array([7]), np.array([True]), np.array([False]), stages=(5, 10), tau=0.9)
+        self.assertEqual((dec.status[0], dec.stage_k[0], dec.predicted[0], bool(dec.padded[0])), (DECIDED, 10, "benign", True))
+
+
+class PolicyMetricsTests(unittest.TestCase):
+    def test_counts_follow_denominator_rules(self):
+        from src.track_b.staged import policy_metrics
+
+        dec = pd.DataFrame(dict(
+            status=[DECIDED, HOLD_CONF, HOLD_INPUT, DECIDED, DECIDED, HOLD_CONF],
+            predicted=["probing", "", "", "bruteforce_https", "benign", ""]))
+        actual = ["benign", "benign", "benign", "bruteforce_https", "bruteforce_https", "bruteforce_xml"]
+        source = ["probing_test", "probing_test", "probing_test", "https_0416", "https_0416_new_victim", "xml_0417"]
+
+        m = policy_metrics(dec, actual, source)
+
+        # 오탐은 정상이 공격으로 확정된 것뿐(보류는 오탐 아님), 보류한 공격은 분모에 남고 hit에는 안 들어간다
+        self.assertEqual((m["total"], m["benign_n"], m["fp"]), (6, 3, 1))
+        self.assertEqual((m["decided"], m["hold_input"], m["hold_confidence"]), (3, 1, 2))
+        self.assertEqual((m["attack_n"], m["detected"]), (3, 1))
+        self.assertEqual((m["n_bruteforce_https"], m["hit_bruteforce_https"]), (2, 1))
+        self.assertEqual((m["n_bruteforce_xml"], m["hit_bruteforce_xml"]), (1, 0))
+        self.assertEqual((m["n_https_existing"], m["hit_https_existing"]), (1, 1))
+        self.assertEqual((m["n_https_new_victim"], m["hit_https_new_victim"]), (1, 0))
+
+
+def metric_row(seed, tau=None, fp=0, hit=95, decided=100):
+    """공격 100건이 전부 probing인 합성 선택 자료. 다른 유형·기존/새 피해자 분모는 0."""
+    row = dict(seed=seed, fp=fp, detected=hit, attack_n=100, decided=decided, hit_probing=hit, n_probing=100)
+    row.update({f"{p}_{c}": 0 for p in ("n", "hit") for c in ("bruteforce_xml", "bruteforce_https", "https_existing")})
+    if tau is not None:
+        row["tau"] = tau
+    return row
+
+
+class SelectTauTests(unittest.TestCase):
+    baseline = pd.DataFrame([metric_row(s, hit=95, decided=100) for s in (0, 1, 2)])
+
+    def test_picks_smallest_tau_passing_all_three_conditions_in_every_seed(self):
+        from src.track_b.staged import select_tau
+
+        rows = []
+        for s in (0, 1, 2):
+            rows.append(metric_row(s, 0.50, fp=1 if s == 1 else 0, hit=95, decided=100))  # 시드 1 오탐 1건 → 탈락
+            rows.append(metric_row(s, 0.51, hit=94, decided=90))   # 하락 정확히 1%p, 판정 정확히 90% → 경계 통과
+            rows.append(metric_row(s, 0.52, hit=93, decided=90))   # 하락 2%p → 탈락
+
+        tau, table = select_tau(pd.DataFrame(rows), self.baseline)
+
+        self.assertEqual(tau, 0.51)
+        self.assertEqual(list(table.tau), [0.50, 0.51, 0.52])
+        self.assertEqual(list(table.passed), [False, True, False])
+
+    def test_tau_missing_a_seed_is_rejected_and_none_when_nothing_passes(self):
+        from src.track_b.staged import select_tau
+
+        rows = [metric_row(s, 0.50) for s in (0, 2)]            # 시드 1 행이 없는 τ는 건너뛰지 않고 탈락
+        rows += [metric_row(s, 0.60, hit=90) for s in (0, 1, 2)]  # 하락 5%p
+        tau, table = select_tau(pd.DataFrame(rows), self.baseline)
+
+        self.assertIsNone(tau)
+        self.assertEqual(list(table.passed), [False, False])
+
+
+class DecisionTimeTests(unittest.TestCase):
+    def test_time_is_kth_payload_arrival_or_observed_end_and_nan_when_held(self):
+        from src.track_b.staged import decision_time
+
+        times = np.full((3, 30), np.nan)
+        times[0, :12] = np.arange(12) * 0.1 + 0.1      # 연결 0: 5번째 payload 패킷(t_4)이 0.5초가 아니라 0.5가 되도록 0.1 간격
+        times[1, :7] = np.arange(7) * 0.2 + 0.2         # 연결 1: payload 7개뿐, t_9는 NaN
+        dec = pd.DataFrame(dict(status=[DECIDED, DECIDED, HOLD_CONF], stage_k=[5, 10, 10], padded=[False, True, False]))
+
+        got = decision_time(dec, times, end_s=np.array([np.nan, 2.5, np.nan]))
+
+        # 연결 0: t_4 = 0.5, 연결 1: padded이므로 종료 근거 시각 2.5(t_9=NaN을 쓰면 안 됨), 연결 2: 보류라 시각 없음
+        self.assertAlmostEqual(got[0], 0.5)
+        self.assertEqual(got[1], 2.5)
+        self.assertTrue(np.isnan(got[2]))
+
+
+class FitProbaTests(unittest.TestCase):
+    def test_columns_follow_sklearn_order_not_display_order(self):
+        from src.track_b.four_class import CLASSES
+        from src.track_b.staged import fit_proba
+
+        # 특징 하나가 클래스를 완전히 가르는 장난감 자료, 학습 행을 일부러 섞어 둔다
+        values = {"benign": 0.0, "probing": 10.0, "bruteforce_xml": 20.0, "bruteforce_https": 30.0}
+        labels = ["probing", "benign", "bruteforce_https", "bruteforce_xml"] * 10
+        x_train = np.array([[values[c]] for c in labels])
+
+        proba = fit_proba(0, x_train, np.array(labels), np.array([[10.0]]))
+
+        self.assertEqual(proba.shape, (1, 4))
+        self.assertEqual(int(proba.argmax()), LABELS.index("probing"))      # 3
+        self.assertNotEqual(LABELS.index("probing"), CLASSES.index("probing"))  # 표시 순서(1)로 읽으면 틀린다
+
+    def test_missing_class_in_training_is_an_error_not_a_shifted_column(self):
+        from src.track_b.staged import fit_proba
+
+        labels = ["benign", "probing"] * 10
+        with self.assertRaises(ValueError):
+            fit_proba(0, np.arange(20, dtype=float).reshape(-1, 1), np.array(labels), np.array([[1.0]]))
+
+
+class DecisionTimeLateDataTests(unittest.TestCase):
+    def test_padded_decision_cannot_precede_the_last_observed_payload_packet(self):
+        from src.track_b.staged import decision_time
+
+        # 종료 근거(RST/FIN) 이후에도 payload가 도착한 연결(실제 데이터에서 0.3%): 판정은 마지막 payload를 본 뒤에야 가능하다
+        times = np.full((1, 30), np.nan)
+        times[0, :3] = [0.1, 1.0, 3.0]
+        dec = pd.DataFrame(dict(status=[DECIDED], stage_k=[5], padded=[True]))
+
+        got = decision_time(dec, times, end_s=np.array([2.5]))
+
+        self.assertEqual(got[0], 3.0)  # 종료 근거 2.5가 아니라 마지막 payload 3.0
+
+
+class KeepStage20Tests(unittest.TestCase):
+    @staticmethod
+    def frames(extra, fp20=0, reached=40):
+        # 공격 reached개는 10단계에서 확신 부족으로 보류(payload 25), 20단계에서 extra개를 탐지. 정상 3개 추가.
+        n = reached + 3
+        status10 = [HOLD_CONF] * reached + [DECIDED] * 3
+        pred10 = [""] * reached + ["benign"] * 3
+        pred20 = ["probing"] * extra + [""] * (reached - extra) + ["probing"] * fp20 + ["benign"] * (3 - fp20)
+        status20 = [DECIDED if p else HOLD_CONF for p in pred20]
+        d10 = pd.DataFrame(dict(status=status10, predicted=pred10))
+        d20 = pd.DataFrame(dict(status=status20, predicted=pred20))
+        actual = ["probing"] * reached + ["benign"] * 3
+        return d10, d20, actual, np.full(n, 25)
+
+    def test_keeps_stage20_only_with_enough_samples_gain_and_no_extra_false_alarms(self):
+        from src.track_b.staged import keep_stage20
+
+        r = keep_stage20(*self.frames(extra=35), base_fp=0)
+        self.assertEqual((r["reached20_held"], r["extra_detect"], r["fp20"], r["keep"]), (40, 35, 0, True))
+
+        self.assertFalse(keep_stage20(*self.frames(extra=29), base_fp=0)["keep"])           # 추가 탐지 29건 < 30
+        self.assertFalse(keep_stage20(*self.frames(extra=29, reached=29), base_fp=0)["keep"])  # 20개 도달 보류 29건 < 30(추가 탐지는 보류 안에서만 생김)
+        self.assertFalse(keep_stage20(*self.frames(extra=35, fp20=1), base_fp=0)["keep"])    # 추가 오탐이 기준선 초과
+
+
+FIN, SYN, RST, ACK = 0x01, 0x02, 0x04, 0x10
+
+
+class EndEvidenceTests(unittest.TestCase):
+    def test_end_is_rst_or_both_fins_per_flow_and_nan_without_evidence(self):
+        from src.track_b.staged import end_evidence
+
+        flows = pd.DataFrame(dict(
+            client_ip=["10.0.0.1", "10.0.0.2", "10.0.0.3"], client_port=[5001, 5002, 5003],
+            server_ip=["9.9.9.9"] * 3, start_ts=[100.0, 200.0, 300.0], duration=[10.0, 5.0, 8.0]))
+        # (ts, src, sport, dst, dport, flags, seq, payload_len)
+        packets = [
+            (105.0, "10.0.0.1", 5001, "9.9.9.9", 443, FIN | ACK, 1, 0),   # 연결 0: 클라이언트 FIN
+            (106.0, "9.9.9.9", 443, "10.0.0.1", 5001, FIN | ACK, 1, 0),   # 연결 0: 서버 FIN → 양방향 완료 = 106
+            (203.0, "9.9.9.9", 443, "10.0.0.2", 5002, RST, 1, 0),         # 연결 1: RST = 203
+            (305.0, "10.0.0.3", 5003, "9.9.9.9", 443, FIN | ACK, 1, 0),   # 연결 2: FIN 한쪽뿐 → 근거 아님
+            (150.0, "10.0.0.1", 5001, "8.8.8.8", 80, RST, 1, 0),          # 다른 서버·포트 패킷은 무시
+        ]
+
+        end_s = end_evidence(iter(packets), flows)
+
+        self.assertEqual(end_s[0], 6.0)
+        self.assertEqual(end_s[1], 3.0)
+        self.assertTrue(np.isnan(end_s[2]))  # closed==1이 되는 연결이지만 종료 근거는 아님
+
+
+if __name__ == "__main__":
+    unittest.main()
