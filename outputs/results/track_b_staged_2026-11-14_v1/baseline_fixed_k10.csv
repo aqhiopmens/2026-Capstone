@@ -1,0 +1,4 @@
+seed,total,benign_n,fp,decided,hold_input,hold_confidence,attack_n,detected,n_probing,hit_probing,n_bruteforce_xml,hit_bruteforce_xml,n_bruteforce_https,hit_bruteforce_https,n_https_existing,hit_https_existing,n_https_new_victim,hit_https_new_victim
+0,52642,33486,0,49739,2903,0,19156,15199,9747,9747,3925,3925,5484,1527,1533,1527,3951,0
+1,52642,33486,0,49739,2903,0,19156,15198,9747,9747,3925,3925,5484,1526,1533,1526,3951,0
+2,52642,33486,0,49739,2903,0,19156,15198,9747,9747,3925,3925,5484,1526,1533,1526,3951,0
