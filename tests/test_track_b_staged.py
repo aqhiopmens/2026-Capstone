@@ -55,6 +55,65 @@ class DecideTests(unittest.TestCase):
         self.assertEqual((dec.status[0], dec.stage_k[0], dec.predicted[0], bool(dec.padded[0])), (DECIDED, 10, "benign", True))
 
 
+class DecideContinuousTests(unittest.TestCase):
+    def test_attack_alerts_at_first_crossing_but_benign_waits_for_the_last_check(self):
+        from src.track_b.staged import decide_continuous
+
+        # K=3 시점, τ=0.7, payload 5개(≥K), 종료 근거 없음. LABELS 순서 [benign, https, xml, probing]
+        proba = np.stack([
+            probs([0.95, 0.05, 0, 0], [0.95, 0.05, 0, 0], [0.95, 0.05, 0, 0]),  # A: 정상은 k=1에서 높아도 마지막(k=3)에서만 확정
+            probs([0.6, 0.4, 0, 0], [0.3, 0.7, 0, 0], [0.3, 0.7, 0, 0]),        # B: k=2에서 공격 0.7(경계 포함) → 즉시 경보
+        ])
+        dec = decide_continuous(proba, np.array([5, 5]), np.zeros(2, bool), np.zeros(2, bool), tau=0.7)
+
+        self.assertEqual(list(dec.status), [DECIDED, DECIDED])
+        self.assertEqual(list(dec.stage_k), [3, 2])
+        self.assertEqual(list(dec.predicted), ["benign", "bruteforce_https"])
+        self.assertEqual(list(dec.padded), [False, False])
+
+
+    def test_short_connections_pad_only_with_end_evidence_and_midstream_never_scores(self):
+        from src.track_b.staged import decide_continuous
+
+        low, benign, attack = [0.5, 0.5, 0, 0], [0.9, 0.1, 0, 0], [0.1, 0.9, 0, 0]
+        proba = np.stack([
+            probs(low, low, attack, benign),   # E: payload 2, 종료 근거 있음. k=3 열의 공격 0.9는 입력이 없는 열이라 무시 → 패딩한 k=4에서 정상 확정
+            probs(low, low, low, attack),      # F: payload 2, 종료 근거 있음. 패딩한 마지막 확인에서도 공격 경보가 먼저
+            probs(low, low, low, low),         # G: payload 2, 종료 근거 없음, 경보 없음 → 입력 부족 보류
+            probs(low, attack, low, low),      # H: payload 2, 종료 근거 없음이어도 k=2에서 이미 난 경보는 유지
+            probs(attack, attack, attack, attack),  # I: midstream → 점수를 내지 않음
+            probs(low, low, low, low),         # J: payload 2, 종료 근거 있음, 마지막 확인에서 둘 다 미충족 → 확신 부족 보류
+        ])
+        payload = np.array([2, 2, 2, 2, 12, 2])
+        ended = np.array([True, True, False, False, False, True])
+        midstream = np.array([False, False, False, False, True, False])
+
+        dec = decide_continuous(proba, payload, ended, midstream, tau=0.8)
+
+        self.assertEqual(list(dec.status), [DECIDED, DECIDED, HOLD_INPUT, DECIDED, HOLD_INPUT, HOLD_CONF])
+        self.assertEqual(list(dec.stage_k)[:2] + [dec.stage_k[3]], [4, 4, 2])
+        self.assertEqual(list(dec.predicted), ["benign", "bruteforce_https", "", "bruteforce_https", "", ""])
+        self.assertEqual(list(dec.padded), [True, True, False, False, False, True])
+
+    def test_tie_at_tau_half_goes_to_attack(self):
+        from src.track_b.staged import decide_continuous
+
+        proba = probs([0.5, 0.5, 0, 0])[None, :, :]  # 정상 0.5, HTTPS 0.5 동률, K=1
+        dec = decide_continuous(proba, np.array([3]), np.zeros(1, bool), np.zeros(1, bool), tau=0.5)
+        self.assertEqual((dec.status[0], dec.predicted[0], dec.stage_k[0]), (DECIDED, "bruteforce_https", 1))
+
+
+class ContinuousTimeTests(unittest.TestCase):
+    def test_first_alert_time_is_the_kth_payload_arrival(self):
+        from src.track_b.staged import decide_continuous, decision_time
+
+        proba = probs([0.6, 0.4, 0, 0], [0.3, 0.7, 0, 0], [0.3, 0.7, 0, 0])[None, :, :]  # k=2에서 경보
+        times = np.full((1, 30), np.nan)
+        times[0, :5] = [0.1, 0.4, 0.9, 1.5, 2.0]
+        dec = decide_continuous(proba, np.array([5]), np.zeros(1, bool), np.zeros(1, bool), tau=0.7)
+        self.assertEqual(decision_time(dec, times, end_s=np.array([np.nan]))[0], 0.4)  # t_1 = 두 번째 payload 도착 시각
+
+
 class PolicyMetricsTests(unittest.TestCase):
     def test_counts_follow_denominator_rules(self):
         from src.track_b.staged import policy_metrics
@@ -168,31 +227,6 @@ class DecisionTimeLateDataTests(unittest.TestCase):
         got = decision_time(dec, times, end_s=np.array([2.5]))
 
         self.assertEqual(got[0], 3.0)  # 종료 근거 2.5가 아니라 마지막 payload 3.0
-
-
-class KeepStage20Tests(unittest.TestCase):
-    @staticmethod
-    def frames(extra, fp20=0, reached=40):
-        # 공격 reached개는 10단계에서 확신 부족으로 보류(payload 25), 20단계에서 extra개를 탐지. 정상 3개 추가.
-        n = reached + 3
-        status10 = [HOLD_CONF] * reached + [DECIDED] * 3
-        pred10 = [""] * reached + ["benign"] * 3
-        pred20 = ["probing"] * extra + [""] * (reached - extra) + ["probing"] * fp20 + ["benign"] * (3 - fp20)
-        status20 = [DECIDED if p else HOLD_CONF for p in pred20]
-        d10 = pd.DataFrame(dict(status=status10, predicted=pred10))
-        d20 = pd.DataFrame(dict(status=status20, predicted=pred20))
-        actual = ["probing"] * reached + ["benign"] * 3
-        return d10, d20, actual, np.full(n, 25)
-
-    def test_keeps_stage20_only_with_enough_samples_gain_and_no_extra_false_alarms(self):
-        from src.track_b.staged import keep_stage20
-
-        r = keep_stage20(*self.frames(extra=35), base_fp=0)
-        self.assertEqual((r["reached20_held"], r["extra_detect"], r["fp20"], r["keep"]), (40, 35, 0, True))
-
-        self.assertFalse(keep_stage20(*self.frames(extra=29), base_fp=0)["keep"])           # 추가 탐지 29건 < 30
-        self.assertFalse(keep_stage20(*self.frames(extra=29, reached=29), base_fp=0)["keep"])  # 20개 도달 보류 29건 < 30(추가 탐지는 보류 안에서만 생김)
-        self.assertFalse(keep_stage20(*self.frames(extra=35, fp20=1), base_fp=0)["keep"])    # 추가 오탐이 기준선 초과
 
 
 FIN, SYN, RST, ACK = 0x01, 0x02, 0x04, 0x10

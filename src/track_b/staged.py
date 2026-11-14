@@ -61,6 +61,49 @@ def decide(proba, payload_packets, ended, midstream, stages, tau):
 
 
 ATTACK_LABELS = ("probing", "bruteforce_xml", "bruteforce_https")
+_ATTACK_IDX = [LABELS.index(c) for c in ATTACK_LABELS]
+_BENIGN_IDX = LABELS.index("benign")
+
+
+def decide_continuous(proba, payload_packets, ended, midstream, tau):
+    """연속 판정(prereg §1). proba: (n, K, 4) LABELS 순서, 열 j는 k=j+1개 입력의 확률(K=20이 기본, 마지막 열이 마지막 확인).
+
+    - 공격 경보: 실제 입력인 시점(k <= payload)에서 공격 세 클래스 중 최대 확률 >= τ이면 즉시 경보, 그 클래스를 유형으로 고정.
+    - 정상 확정: 마지막 확인(k=K, payload >= K)에서만, 앞서 경보가 없고 정상 확률 >= τ.
+    - 마지막 확인에서도 둘 다 미충족이면 확신 부족 보류.
+    반환 열은 decide와 같다: status, stage_k, predicted, confidence, padded.
+    """
+    proba = np.asarray(proba, dtype=float)
+    payload, ended, midstream = np.asarray(payload_packets), np.asarray(ended, bool), np.asarray(midstream, bool)
+    n, K, _ = proba.shape
+    attack = proba[:, :, _ATTACK_IDX]
+    amax, aarg = attack.max(axis=2), attack.argmax(axis=2)
+    valid = np.arange(1, K + 1)[None, :] <= payload[:, None]  # 실제 입력인 시점
+    padded_last = (payload < K) & ended & ~midstream           # 종료 근거가 있는 짧은 연결: 마지막 확인만 0패딩 입력
+    valid[:, K - 1] |= padded_last
+    valid[midstream] = False                                   # midstream은 점수를 내지 않는다
+    hit = valid & (amax >= tau - EPS)
+    any_hit, first = hit.any(axis=1), hit.argmax(axis=1)
+    rows = np.arange(n)
+    benign_last = proba[:, K - 1, _BENIGN_IDX]
+    last_ok = ~midstream & ((payload >= K) | padded_last)
+
+    status = np.full(n, HOLD_INPUT, dtype=object)
+    stage_k = np.clip(payload, 1, K)
+    stage_k[midstream] = 1
+    predicted = np.full(n, "", dtype=object)
+    confidence = np.full(n, np.nan)
+    attack_labels = np.array(LABELS, dtype=object)[_ATTACK_IDX]
+    status[any_hit], stage_k[any_hit] = DECIDED, first[any_hit] + 1
+    predicted[any_hit] = attack_labels[aarg[rows, first]][any_hit]
+    confidence[any_hit] = amax[rows, first][any_hit]
+    benign = ~any_hit & last_ok & (benign_last >= tau - EPS)
+    status[benign], predicted[benign], confidence[benign] = DECIDED, "benign", benign_last[benign]
+    hold = ~any_hit & last_ok & ~benign
+    status[hold], confidence[hold] = HOLD_CONF, np.maximum(amax[:, K - 1], benign_last)[hold]
+    stage_k[(benign | hold)] = K
+    padded = padded_last & (stage_k == K) & (status != HOLD_INPUT)  # 패딩한 마지막 확인에서 난 판정
+    return pd.DataFrame(dict(status=status, stage_k=stage_k, predicted=predicted, confidence=confidence, padded=padded))
 
 
 def policy_metrics(dec, actual, source):
@@ -116,27 +159,6 @@ def select_tau(metrics, baseline):
     table = pd.DataFrame(rows).sort_values("tau", ignore_index=True)
     passed = table[table.passed]
     return (float(passed.tau.min()) if len(passed) else None), table
-
-
-MIN_STAGE20 = 30  # prereg §1: 20단계 유지 기준 최소 건수(시드별)
-
-
-def keep_stage20(dec10, dec20, actual, payload_packets, base_fp):
-    """한 시드에서 5→10→20을 5→10 대비 유지할지 판단(prereg §1 '5→10으로 줄이는 기준').
-    dec10: decide(stages=(5,10)), dec20: decide(stages=(5,10,20)), 같은 τ·같은 연결.
-    keep = 10단계에서 확신 부족으로 보류된 공격 중 payload>=20인 건수 >= 30
-           AND 20단계가 추가로 탐지한 공격 >= 30 AND 20단계 정책의 오탐 <= 기준선(고정 k=10) 오탐.
-    세 시드 모두 keep이어야 20단계를 쓴다(호출 쪽에서 all()).
-    """
-    actual, payload = np.asarray(actual, dtype=object), np.asarray(payload_packets)
-    attack = actual != "benign"
-    alarm10 = ((dec10.predicted != "") & (dec10.predicted != "benign")).to_numpy()
-    alarm20 = ((dec20.predicted != "") & (dec20.predicted != "benign")).to_numpy()
-    held = int((attack & (dec10.status == HOLD_CONF).to_numpy() & (payload >= 20)).sum())
-    extra = int((attack & alarm20 & ~alarm10).sum())
-    fp20 = int((~attack & alarm20).sum())
-    return dict(reached20_held=held, extra_detect=extra, fp20=fp20,
-                keep=held >= MIN_STAGE20 and extra >= MIN_STAGE20 and fp20 <= base_fp)
 
 
 FIN, RST = 0x01, 0x04
