@@ -1,0 +1,18 @@
+{
+  "run_id": "2026-11-14_v1",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "ks": [
+    10,
+    30
+  ],
+  "sample": 100000,
+  "note": "탐색적, prereg §14 부록",
+  "code_sha256": {
+    "src/track_b/mtls_compat2.py": "30868078736ec241b2814b212b9935ec415dd57dd9da9a40c3114a93e046e1ee",
+    "src/track_b/variants.py": "646cf68e12f168712f5b96a79aa9af2e85d8786fdc8a2bb4ed7e2d3f72a8430c"
+  }
+}

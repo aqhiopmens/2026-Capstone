@@ -1,0 +1,31 @@
+{
+  "limit": 0.001,
+  "passed": false,
+  "worst": [
+    {
+      "seed": 1,
+      "k": 30,
+      "scope": "XML0412",
+      "benign_n": 771367,
+      "predicted_attack": 304717,
+      "rate": 0.3950350481677334
+    },
+    {
+      "seed": 2,
+      "k": 10,
+      "scope": "XML0412",
+      "benign_n": 771367,
+      "predicted_attack": 304901,
+      "rate": 0.39527358572508287
+    },
+    {
+      "seed": 2,
+      "k": 30,
+      "scope": "XML0412",
+      "benign_n": 771367,
+      "predicted_attack": 305158,
+      "rate": 0.39560676046551124
+    }
+  ],
+  "note": "prereg §14"
+}
