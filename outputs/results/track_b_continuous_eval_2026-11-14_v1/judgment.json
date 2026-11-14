@@ -1,0 +1,26 @@
+{
+  "run_id": "2026-11-14_v1",
+  "sel_run_id": "2026-11-14_v1",
+  "new_run_id": "2026-11-14_v1",
+  "tau": 0.86,
+  "k_start": 4,
+  "judgments": {
+    "Monday_2022-04-11_0622_BRUTEFORCE_XML_150s.pcap": "worse",
+    "Sunday_2021-05-02_1659.pcap": "helped",
+    "Tuesday_2022-04-12_0554_BRUTEFORCE_HTTPS_169s.pcap": "undetermined",
+    "Tuesday_2022-04-12_1418_BRUTEFORCE_XML_169s.pcap": "undetermined"
+  },
+  "overall": "not_helpful",
+  "eval_rows": 1486572,
+  "new_flows_sha256": "9879728cd2c46a683d5a56746a28385fe48d3f12507730b5b0f99af9f3a22e4c",
+  "train_inputs": {
+    "https": "1096cf8f352870eafe3a097cef5592cb7989df58a8c0ac1d6ced44e1100bf07b",
+    "xml": "56984701746445874599587ddc8f560ba016c576ca1f1e2592680b25ff314aa1",
+    "probing": "b33dc2724762d9d2f3147f8e04b19f7cb2c508b2a846923218e92cacaee8310e"
+  },
+  "code_sha256": {
+    "src/track_b/continuous_eval.py": "166f6c2bd39b5dfc663c1b05b6e131f4926bfb66eb57fc60ff238983d9edbb4b",
+    "src/track_b/staged.py": "5b5c512d6993e7a21c53ef1b3f1e2151abc8d4a2f13a7d825603ac84820e8c06"
+  },
+  "note": "τ·k_start는 선택 자료에서 고정한 값. 분모는 payload>0 443 연결. 모델은 저장하지 않고 같은 시드로 다시 학습"
+}

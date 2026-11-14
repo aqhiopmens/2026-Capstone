@@ -103,6 +103,24 @@ class DecideContinuousTests(unittest.TestCase):
         self.assertEqual((dec.status[0], dec.predicted[0], dec.stage_k[0]), (DECIDED, "bruteforce_https", 1))
 
 
+class TauBenignTests(unittest.TestCase):
+    def test_lower_benign_threshold_only_turns_holds_into_normal_and_never_changes_alerts(self):
+        from src.track_b.staged import decide_continuous
+
+        proba = np.stack([
+            probs([0.7, 0.3, 0, 0], [0.7, 0.3, 0, 0], [0.7, 0.3, 0, 0]),    # A: 정상 0.7, 공격 경보 없음
+            probs([0.4, 0.6, 0, 0], [0.04, 0.96, 0, 0], [0.04, 0.96, 0, 0]),  # B: k=2에서 공격 0.96 경보
+        ])
+        args = (proba, np.array([5, 5]), np.zeros(2, bool), np.zeros(2, bool))
+
+        same = decide_continuous(*args, tau=0.9)                       # 공통 τ=0.9: A는 정상 0.7 < 0.9라 확신 부족 보류
+        low = decide_continuous(*args, tau=0.9, tau_benign=0.6)        # 정상 확정 문턱만 0.6
+        self.assertEqual(list(same.status), [HOLD_CONF, DECIDED])
+        self.assertEqual(list(low.status), [DECIDED, DECIDED])
+        self.assertEqual(low.predicted[0], "benign")
+        self.assertEqual((low.predicted[1], low.stage_k[1]), (same.predicted[1], same.stage_k[1]))  # 경보는 그대로
+
+
 class KStartTests(unittest.TestCase):
     def test_k_start_ignores_alerts_before_the_first_allowed_check(self):
         from src.track_b.staged import decide_continuous

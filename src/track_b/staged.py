@@ -65,7 +65,7 @@ _ATTACK_IDX = [LABELS.index(c) for c in ATTACK_LABELS]
 _BENIGN_IDX = LABELS.index("benign")
 
 
-def decide_continuous(proba, payload_packets, ended, midstream, tau, k_start=1):
+def decide_continuous(proba, payload_packets, ended, midstream, tau, k_start=1, tau_benign=None):
     """연속 판정(prereg §1). proba: (n, K, 4) LABELS 순서, 열 j는 k=j+1개 입력의 확률(K=20이 기본, 마지막 열이 마지막 확인).
 
     - 공격 경보: 실제 입력인 시점(k <= payload)에서 공격 세 클래스 중 최대 확률 >= τ이면 즉시 경보, 그 클래스를 유형으로 고정.
@@ -98,7 +98,8 @@ def decide_continuous(proba, payload_packets, ended, midstream, tau, k_start=1):
     status[any_hit], stage_k[any_hit] = DECIDED, first[any_hit] + 1
     predicted[any_hit] = attack_labels[aarg[rows, first]][any_hit]
     confidence[any_hit] = amax[rows, first][any_hit]
-    benign = ~any_hit & last_ok & (benign_last >= tau - EPS)
+    tau_b = tau if tau_benign is None else tau_benign  # 탐색 곡선용: 정상 확정 문턱만 따로(본 평가는 공통 τ)
+    benign = ~any_hit & last_ok & (benign_last >= tau_b - EPS)
     status[benign], predicted[benign], confidence[benign] = DECIDED, "benign", benign_last[benign]
     hold = ~any_hit & last_ok & ~benign
     status[hold], confidence[hold] = HOLD_CONF, np.maximum(amax[:, K - 1], benign_last)[hold]
