@@ -1,0 +1,7 @@
+seed,k,max_abs_diff,identical
+0,5,0.0,True
+0,10,0.0,True
+1,5,0.0,True
+1,10,0.0,True
+2,5,0.0,True
+2,10,0.0,True

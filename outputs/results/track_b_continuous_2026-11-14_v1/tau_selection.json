@@ -1,0 +1,12 @@
+{
+  "run_id": "2026-11-14_v1",
+  "k_start": 4,
+  "tau": 0.86,
+  "fallback_k4": true,
+  "selection_failed": false,
+  "proba_sha256": "5d27b1c8167d2824efb1b12f3ab736c7df5649e34243098575fb84a5695f1465",
+  "code_sha256": {
+    "src/track_b/continuous_select.py": "7057adae8203b0138decf9effda22d1aec77bce5bb8a1f65f12e92425c5be7f9",
+    "src/track_b/staged.py": "7b0d2b7dc9bd785c36fdddff5d8361befc012ba02e463ea9e276170f93920227"
+  }
+}
