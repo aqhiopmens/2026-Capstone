@@ -217,6 +217,31 @@ def end_evidence(packets, flows):
     return out
 
 
+ATTACK, SUSPECT, NORMAL, HOLD = "attack", "suspect", "normal", "hold"
+
+
+def decide_tiers(proba, payload_packets, ended, midstream, tau_attack, tau_suspect, tau_benign, k_start=1):
+    """[탐색적] 4단계 판정: 공격 / 의심 / 정상 / 보류. decide_continuous를 공격 문턱·의심 문턱으로 두 번 돌려 합친다.
+    - 공격: 어느 시점이든 공격 클래스 확률 >= tau_attack. 의심: 공격은 아니지만 >= tau_suspect인 시점이 있음(첫 시점의 클래스·시각).
+    - 정상: 공격·의심이 없고 마지막 확인에서 정상 확률 >= tau_benign. 보류: 나머지(확신 부족과 입력 부족을 합침).
+    - 도달한 가장 높은 단계가 이긴다(공격 > 의심 > 정상). 보류의 원인은 reason('confidence' | 'input')에 남긴다.
+    반환 열: status, reason, stage_k, predicted, confidence, padded."""
+    a = decide_continuous(proba, payload_packets, ended, midstream, tau=tau_attack, k_start=k_start, tau_benign=tau_benign)
+    s = decide_continuous(proba, payload_packets, ended, midstream, tau=tau_suspect, k_start=k_start, tau_benign=tau_benign)
+
+    def is_alert(d):
+        return ((d.status == DECIDED) & (d.predicted != "") & (d.predicted != "benign")).to_numpy()
+
+    att, sus = is_alert(a), is_alert(s) & ~is_alert(a)
+    out = a.copy()                                   # 정상·보류는 공격 문턱 결과를 따른다(의심이 없을 때만 그대로 쓰임)
+    out.loc[sus] = s[sus]
+    status = np.where(att, ATTACK, np.where(sus, SUSPECT, np.where(a.status == DECIDED, NORMAL, HOLD))).astype(object)
+    reason = np.where(status == HOLD, np.where(a.status == HOLD_INPUT, "input", "confidence"), "").astype(object)
+    out.insert(0, "reason", reason)
+    out["status"] = status
+    return out
+
+
 HELPED, WORSE, UNDETERMINED, NO_DIFF = "helped", "worse", "undetermined", "no_difference"
 MIN_COMMON = 30  # prereg §1: 시드별 공통 탐지·정상 최소 표본
 

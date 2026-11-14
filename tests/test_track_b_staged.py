@@ -103,6 +103,33 @@ class DecideContinuousTests(unittest.TestCase):
         self.assertEqual((dec.status[0], dec.predicted[0], dec.stage_k[0]), (DECIDED, "bruteforce_https", 1))
 
 
+class DecideTiersTests(unittest.TestCase):
+    def test_four_tiers_attack_suspect_normal_hold_with_highest_tier_winning(self):
+        from src.track_b.staged import ATTACK, HOLD, NORMAL, SUSPECT, decide_tiers
+
+        lo, mid, hi, benign = [0.7, 0.3, 0, 0], [0.4, 0.6, 0, 0], [0.05, 0.95, 0, 0], [0.8, 0.2, 0, 0]
+        weak = [0.5, 0.2, 0, 0]
+        proba = np.stack([
+            probs(lo, hi, lo),        # A: k=2에서 공격 0.95 ≥ 0.86 → 공격
+            probs(lo, mid, benign),   # B: k=2에서 공격 0.6(의심), 마지막에 정상 0.8이어도 의심이 이긴다
+            probs(lo, lo, benign),    # C: 의심 없음, 마지막 정상 0.8 ≥ 0.72 → 정상
+            probs(lo, lo, weak),      # D: 공격 낮고 정상 0.5 < 0.72 → 보류(확신 부족)
+            probs(lo, lo, lo),        # E: payload 2, 종료 근거 없음 → 보류(입력 부족)
+            probs(lo, mid, lo),       # F: payload 2, 종료 근거 없음이어도 k=2의 의심은 유지
+            probs(hi, hi, hi),        # G: midstream → 점수 안 냄, 보류(입력 부족)
+        ])
+        payload = np.array([5, 5, 5, 5, 2, 2, 9])
+        ended = np.zeros(7, bool)
+        midstream = np.array([False] * 6 + [True])
+
+        dec = decide_tiers(proba, payload, ended, midstream, tau_attack=0.86, tau_suspect=0.5, tau_benign=0.72)
+
+        self.assertEqual(list(dec.status), [ATTACK, SUSPECT, NORMAL, HOLD, HOLD, SUSPECT, HOLD])
+        self.assertEqual(list(dec.reason), ["", "", "", "confidence", "input", "", "input"])
+        self.assertEqual(list(dec.stage_k)[:2], [2, 2])
+        self.assertEqual((dec.predicted[0], dec.predicted[1], dec.predicted[2], dec.predicted[3]), ("bruteforce_https", "bruteforce_https", "benign", ""))
+
+
 class TauBenignTests(unittest.TestCase):
     def test_lower_benign_threshold_only_turns_holds_into_normal_and_never_changes_alerts(self):
         from src.track_b.staged import decide_continuous
