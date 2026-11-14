@@ -115,6 +115,63 @@ class KStartTests(unittest.TestCase):
         self.assertEqual(decide_continuous(*args, tau=0.8, k_start=4).stage_k[0], 4)    # 대체 규칙 k=4..: k=2 경보는 무시
 
 
+def seed_row(**over):
+    row = dict(common=100, benign_n=100, attack_n=200, det_cont=200, det_fixed=200, type_cont=200, type_fixed=200,
+               fp_cont=0, fp_fixed=0, median_diff=-0.5, cum_cont=(0, 150, 200), cum_fixed=(0, 100, 200))
+    row.update(over)
+    return row
+
+
+class JudgeCaptureTests(unittest.TestCase):
+    def judge(self, **over):
+        from src.track_b.staged import judge_capture
+
+        return judge_capture([seed_row(**over)] * 3)
+
+    def test_helped_when_not_worse_and_earlier_with_cumulative_detection_at_least_fixed(self):
+        from src.track_b.staged import HELPED
+
+        self.assertEqual(self.judge(), HELPED)
+
+    def test_recall_drop_over_one_point_is_worse_and_exactly_one_point_is_not(self):
+        from src.track_b.staged import HELPED, WORSE
+
+        self.assertEqual(self.judge(det_cont=197), WORSE)     # 3건 = 1.5%p 하락(분모 200)
+        self.assertEqual(self.judge(det_cont=198, type_cont=198), HELPED)  # 2건 = 정확히 1.0%p는 허용(정수 비교)
+        self.assertEqual(self.judge(type_cont=196), WORSE)    # 유형까지 맞힌 재현율도 본다
+
+    def test_too_few_common_detections_or_benign_is_undetermined_but_recall_drop_still_worse(self):
+        from src.track_b.staged import UNDETERMINED, WORSE
+
+        self.assertEqual(self.judge(common=29), UNDETERMINED)
+        self.assertEqual(self.judge(benign_n=29), UNDETERMINED)
+        self.assertEqual(self.judge(common=29, det_cont=190), WORSE)  # 재현율 하락은 표본 수와 무관하게 안 됨
+
+    def test_false_alarm_above_baseline_is_worse_and_slow_or_lower_cumulative_is_no_difference(self):
+        from src.track_b.staged import NO_DIFF, WORSE
+
+        self.assertEqual(self.judge(fp_cont=1), WORSE)
+        self.assertEqual(self.judge(median_diff=0.0), NO_DIFF)                 # 중앙값 < 0이 아님
+        self.assertEqual(self.judge(cum_cont=(0, 90, 200)), NO_DIFF)           # 10패킷 지점 누적 탐지율이 고정 k=10보다 낮음
+
+    def test_every_seed_must_satisfy_the_helped_condition(self):
+        from src.track_b.staged import HELPED, NO_DIFF, judge_capture
+
+        rows = [seed_row(), seed_row(), seed_row(median_diff=0.1)]
+        self.assertEqual(judge_capture(rows), NO_DIFF)
+        self.assertEqual(judge_capture([seed_row()] * 3), HELPED)
+
+
+class OverallJudgmentTests(unittest.TestCase):
+    def test_overall_follows_prereg_rule(self):
+        from src.track_b.staged import HELPED, NO_DIFF, UNDETERMINED, WORSE, overall_judgment
+
+        self.assertEqual(overall_judgment([HELPED, NO_DIFF, UNDETERMINED]), "helped")
+        self.assertEqual(overall_judgment([HELPED, WORSE]), "not_helpful")     # 안 됨이 하나라도 있으면 도움 됨 아님
+        self.assertEqual(overall_judgment([UNDETERMINED, UNDETERMINED]), "undetermined")
+        self.assertEqual(overall_judgment([NO_DIFF, UNDETERMINED]), "not_helpful")
+
+
 class ContinuousTimeTests(unittest.TestCase):
     def test_first_alert_time_is_the_kth_payload_arrival(self):
         from src.track_b.staged import decide_continuous, decision_time

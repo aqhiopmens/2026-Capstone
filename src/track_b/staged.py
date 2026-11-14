@@ -216,6 +216,35 @@ def end_evidence(packets, flows):
     return out
 
 
+HELPED, WORSE, UNDETERMINED, NO_DIFF = "helped", "worse", "undetermined", "no_difference"
+MIN_COMMON = 30  # prereg §1: 시드별 공통 탐지·정상 최소 표본
+
+
+def judge_capture(per_seed):
+    """새 pcap 캡처 하나의 사전 판정(prereg §1 '새 pcap 평가의 사전 판정'). per_seed: 시드별 dict(common, benign_n, attack_n, det_cont,
+    det_fixed, type_cont, type_fixed, fp_cont, fp_fixed, median_diff, cum_cont(5·10·20 지점 누적 탐지 건수), cum_fixed).
+    순서: 재현율 하락 > 1%p(탐지 또는 유형 기준, 정수 비교)면 표본 수와 무관하게 안 됨 → 표본 부족이면 판단 불가 →
+    누적 오탐이 기준선 초과면 안 됨 → 시각 차 중앙값 < 0(모든 시드)과 5·10·20 지점 누적 탐지가 고정 k=10 이상이면 도움 됨 → 그 외 차이 없음."""
+    if any((r["det_fixed"] - r["det_cont"]) * 100 > r["attack_n"] or (r["type_fixed"] - r["type_cont"]) * 100 > r["attack_n"] for r in per_seed):
+        return WORSE
+    if any(r["common"] < MIN_COMMON or r["benign_n"] < MIN_COMMON for r in per_seed):
+        return UNDETERMINED
+    if any(r["fp_cont"] > r["fp_fixed"] for r in per_seed):
+        return WORSE
+    if all(r["median_diff"] < 0 and all(c >= f for c, f in zip(r["cum_cont"], r["cum_fixed"])) for r in per_seed):
+        return HELPED
+    return NO_DIFF
+
+
+def overall_judgment(captures):
+    """캡처 판정을 종합: 한 캡처 이상 도움 됨이고 안 됨이 없을 때만 helped, 모두 판단 불가면 undetermined, 그 외 not_helpful."""
+    if HELPED in captures and WORSE not in captures:
+        return "helped"
+    if all(c == UNDETERMINED for c in captures):
+        return "undetermined"
+    return "not_helpful"
+
+
 def decision_time(dec, times, end_s):
     """판정 시각(연결 시작 0초 기준 초). 확정+full이면 stage_k번째 payload 패킷 도착 시각,
     확정+padded이면 종료 근거 시각(end_s), 보류는 NaN. duration·closed는 시각으로 쓰지 않는다."""

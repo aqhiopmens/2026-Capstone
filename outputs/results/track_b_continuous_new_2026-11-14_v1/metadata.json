@@ -1,0 +1,120 @@
+{
+  "run_id": "2026-11-14_v1",
+  "captures": {
+    "Monday_2022-04-11_0622_BRUTEFORCE_XML_150s.pcap": {
+      "dir": "hikari",
+      "day": "2022-04-11",
+      "attacker": "203.178.143.112",
+      "victims": [
+        "184.0.48.150",
+        "184.0.48.169"
+      ],
+      "attack": "bruteforce_xml"
+    },
+    "Tuesday_2022-04-12_1418_BRUTEFORCE_XML_169s.pcap": {
+      "dir": "hikari_converted",
+      "day": "2022-04-12",
+      "attacker": "203.178.143.112",
+      "victims": [
+        "184.0.48.150",
+        "184.0.48.169"
+      ],
+      "attack": "bruteforce_xml"
+    },
+    "Tuesday_2022-04-12_0554_BRUTEFORCE_HTTPS_169s.pcap": {
+      "dir": "hikari_converted",
+      "day": "2022-04-12",
+      "attacker": "203.178.143.112",
+      "victims": [
+        "184.0.48.150",
+        "184.0.48.169"
+      ],
+      "attack": "bruteforce_https"
+    },
+    "Sunday_2021-05-02_1659.pcap": {
+      "dir": "hikari",
+      "day": "2021-05-02",
+      "attacker": "103.255.15.150",
+      "victims": [
+        "128.199.242.104"
+      ],
+      "attack": "probing"
+    }
+  },
+  "status": [
+    {
+      "pcap": "Monday_2022-04-11_0622_BRUTEFORCE_XML_150s.pcap",
+      "flows": 3760,
+      "tcp_packets": 205285,
+      "skipped": {
+        "non_tcp": 11416,
+        "non_ipv4": 131
+      },
+      "attack": 3641,
+      "size": 270859896,
+      "with_end_evidence": 3759,
+      "closed": 3759,
+      "evidence_but_not_closed": 0,
+      "end_after_duration": 0
+    },
+    {
+      "pcap": "Tuesday_2022-04-12_1418_BRUTEFORCE_XML_169s.pcap",
+      "flows": 984757,
+      "tcp_packets": 27370676,
+      "skipped": {
+        "non_ipv4": 6014,
+        "non_tcp": 4070
+      },
+      "attack": 219,
+      "size": 6816675358,
+      "with_end_evidence": 807843,
+      "closed": 814895,
+      "evidence_but_not_closed": 0,
+      "end_after_duration": 0
+    },
+    {
+      "pcap": "Tuesday_2022-04-12_0554_BRUTEFORCE_HTTPS_169s.pcap",
+      "flows": 712177,
+      "tcp_packets": 25332433,
+      "skipped": {
+        "non_ipv4": 27052,
+        "non_tcp": 18764
+      },
+      "attack": 532,
+      "size": 7132594574,
+      "with_end_evidence": 706937,
+      "closed": 711098,
+      "evidence_but_not_closed": 0,
+      "end_after_duration": 0
+    },
+    {
+      "pcap": "Sunday_2021-05-02_1659.pcap",
+      "flows": 29010,
+      "tcp_packets": 3265133,
+      "skipped": {
+        "non_tcp": 120452,
+        "non_ipv4": 149
+      },
+      "attack": 23388,
+      "size": 2157699190,
+      "with_end_evidence": 26974,
+      "closed": 26983,
+      "evidence_but_not_closed": 0,
+      "end_after_duration": 0
+    }
+  ],
+  "key_overlap_with_known": 0,
+  "known_flows": [
+    "track_b_https_2026-11-02_v1/flows.csv",
+    "track_b_2026-10-31_v3/flows.csv",
+    "track_b_https_probing_2026-11-08_v1/flows.csv",
+    "track_b_https2022_2026-11-05_v2/flows.csv"
+  ],
+  "flows_sha256": "9879728cd2c46a683d5a56746a28385fe48d3f12507730b5b0f99af9f3a22e4c",
+  "code_sha256": {
+    "src/track_b/continuous_new_flows.py": "8776a620f1b5300b1e0bd0dd1491465c5c7aa1f65d5e7a71844173e44319a318",
+    "src/track_b/staged.py": "7b0d2b7dc9bd785c36fdddff5d8361befc012ba02e463ea9e276170f93920227",
+    "src/track_b/pcap_flows.py": "d6beb1f3807c5b6e32d0613075d1b0dfe4587366d1eb627ea6006d0460a46ba5"
+  },
+  "note": "점수 계산 없음. 라벨은 공격자 IP→피해자 규칙. 2021 SCANCMS 1659는 1206과 같은 공격자·피해자라는 가정"
+}
