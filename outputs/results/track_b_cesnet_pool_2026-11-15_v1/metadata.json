@@ -1,0 +1,33 @@
+{
+  "run_id": "2026-11-15_v1",
+  "groups": [
+    "H-orig",
+    "H-burst",
+    "HC-burst",
+    "HCa-burst"
+  ],
+  "ks": [
+    5,
+    10,
+    20
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "fp_limit": 0.0005,
+  "inputs": {
+    "https": "1096cf8f352870eafe3a097cef5592cb7989df58a8c0ac1d6ced44e1100bf07b",
+    "xml": "56984701746445874599587ddc8f560ba016c576ca1f1e2592680b25ff314aa1",
+    "probing": "b33dc2724762d9d2f3147f8e04b19f7cb2c508b2a846923218e92cacaee8310e"
+  },
+  "cesnet_rows_sha256": "8f1a2c4d070441cce8ea4ca9538bbe15729bca7bc362498d4ad9be5002350790",
+  "new_flows_sha256": "9879728cd2c46a683d5a56746a28385fe48d3f12507730b5b0f99af9f3a22e4c",
+  "code_sha256": {
+    "src/track_b/cesnet_run.py": "590370352dc191762104d7e533dfd73077157c8a5259b4160850e0504f43de38",
+    "src/track_b/cesnet_pool.py": "154113c7680494a45b1918554edadad357228fa6b8a5b3ccc7f08e4c92bbb03d",
+    "src/track_b/variants.py": "646cf68e12f168712f5b96a79aa9af2e85d8786fdc8a2bb4ed7e2d3f72a8430c"
+  },
+  "note": "탐색적, prereg §15. 2022는 이미 본 자료, §10 판정 불변"
+}
