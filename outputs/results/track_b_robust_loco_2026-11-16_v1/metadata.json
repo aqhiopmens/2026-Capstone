@@ -1,0 +1,22 @@
+{
+  "run_id": "2026-11-16_v1",
+  "created": "2026-11-16T18:29:50+09:00",
+  "k": 10,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "benign_cap": 5000,
+  "prereg_sha256": "aff313dfdc7d112a3c993091c757c3b9f3c7b88c3d1c87c4ce38efb06a5e01d5",
+  "flows_sha256": [
+    "9879728cd2c46a683d5a56746a28385fe48d3f12507730b5b0f99af9f3a22e4c",
+    "8404cf91ccb41281ca1fb6d45391e5cbdd3078999aa63bcf415e6775bb80ff8a"
+  ],
+  "code_sha256": {
+    "src/track_b/robust_loco.py": "02c9b395cb8c9377c614dc7f722c654adbe44c9c369ea94ba88d874e045ae187",
+    "src/track_b/robust_inputs.py": "fdfa8a0ffdee8e1122205d13452347de7a80afc1cbcdad35f9b1f16b960f4500",
+    "src/track_b/robust_cont.py": "ef3b76aaa9af2c7a82ce478e080b132bd2e4a1b9c05c368998c926b84fbf344d"
+  },
+  "note": "탐색적, prereg §20. 이미 본 2022 캡처 사용, 대시보드 교체에 쓰지 않음"
+}

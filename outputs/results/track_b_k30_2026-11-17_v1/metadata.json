@@ -1,0 +1,29 @@
+{
+  "run_id": "2026-11-17_v1",
+  "created": "2026-11-17T17:57:10+09:00",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "v2_policy": {
+    "attack": 0.86,
+    "suspect": 0.45,
+    "benign": 0.72,
+    "k_start": 4
+  },
+  "selection": {
+    "tau_attack": 0.86,
+    "k_start": 4,
+    "tau_benign": 0.5,
+    "tau_suspect": 0.4,
+    "suspect_disabled": false
+  },
+  "prereg_sha256": "e674133bcf1d5e2c6e5c169780ec0e496acf3431ae65d2e18b5d5198304a1460",
+  "code_sha256": {
+    "src/track_b/k30_compare.py": "4fcbe1b702b308a184f4cf075010cff375fc2c1e637b1f5ba9ea309cb6278dab",
+    "src/track_b/staged.py": "e39181ba91a8c377574e2c71bce58eadad0b84727f528875fd8a86f6bbf879c3",
+    "src/track_b/robust_cont.py": "ef3b76aaa9af2c7a82ce478e080b132bd2e4a1b9c05c368998c926b84fbf344d"
+  },
+  "note": "탐색적, prereg §23. 2022는 이미 본 자료, 보고만"
+}

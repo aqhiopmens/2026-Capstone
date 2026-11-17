@@ -1,0 +1,10 @@
+{
+  "selected": {
+    "tau_attack": 0.91,
+    "k_start": 4,
+    "tau_benign": null,
+    "tau_suspect": null
+  },
+  "passed": false,
+  "reason": "τ_공격 또는 τ_정상 없음"
+}

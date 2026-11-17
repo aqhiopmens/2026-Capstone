@@ -26,6 +26,9 @@ NEW = {
                                                                 victims=("184.0.48.150", "184.0.48.169"), attack="bruteforce_https"),
     "Sunday_2021-05-02_1659.pcap": dict(dir="hikari", day="2021-05-02", attacker="103.255.15.150",
                                          victims=("128.199.242.104",), attack="probing"),
+    # prereg §18 독립 확인용(다른 2022 캡처와 같은 공격자·피해자라는 잠정 규칙, 제공 라벨과 따로 대조)
+    "Sunday_2022-04-10_2335_BRUTEFORCE_HTTPS_150s.pcap": dict(dir="hikari", day="2022-04-10", attacker="203.178.143.112",
+                                                               victims=("184.0.48.150", "184.0.48.169"), attack="bruteforce_https", only=True),
 }
 KEY = ["client_ip", "client_port", "server_ip", "start_ts"]
 
@@ -34,7 +37,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--known-flows", nargs="*", default=[], help="학습·선택에 쓴 flows.csv(processed 아래 상대 경로). 새 pcap 연결과 키 중복을 점검")
+    parser.add_argument("--only", default="", help="이 pcap 이름 하나만 추출(§18 Sunday 독립 확인용)")
     args = parser.parse_args()
+    captures = {k: v for k, v in NEW.items() if (k == args.only if args.only else not v.get("only"))}
+    if not captures:
+        raise ValueError(f"알 수 없는 pcap: {args.only}")
     from src.common.config import DATA_DIR
 
     root = Path(__file__).resolve().parents[2]
@@ -43,7 +50,7 @@ def main():
     if out_dir.exists() or res_dir.exists():
         raise FileExistsError("기존 결과를 덮어쓰지 않습니다")
     parts, status = [], []
-    for name, cap in NEW.items():
+    for name, cap in captures.items():
         path = DATA_DIR / "raw" / cap["dir"] / name
         flows, skipped, tcp = assemble_flows(str(path))
         rows = pd.DataFrame(flow_rows(flows, name, dict(day=cap["day"], attacker="", victim="", attack="")))
@@ -71,7 +78,7 @@ def main():
                                                    ge20=("payload_packets", lambda s: int((s >= 20).sum()))).reset_index()
     summary.to_csv(res_dir / "new_flow_summary.csv", index=False)
     (res_dir / "metadata.json").write_text(json.dumps(dict(
-        run_id=args.run_id, captures={k: {**v, "victims": list(v["victims"])} for k, v in NEW.items()}, status=status, key_overlap_with_known=overlap,
+        run_id=args.run_id, captures={k: {**v, "victims": list(v["victims"])} for k, v in captures.items()}, status=status, key_overlap_with_known=overlap,
         known_flows=args.known_flows, flows_sha256=sha256_file(out_dir / "flows.csv"),
         code_sha256={f"src/track_b/{n}.py": sha256_file(Path(__file__).with_name(f"{n}.py")) for n in ("continuous_new_flows", "staged", "pcap_flows")},
         note="점수 계산 없음. 라벨은 공격자 IP→피해자 규칙. 2021 SCANCMS 1659는 1206과 같은 공격자·피해자라는 가정"),

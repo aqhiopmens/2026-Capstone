@@ -1,0 +1,42 @@
+{
+  "run_id": "2026-11-16_sunday",
+  "captures": {
+    "Sunday_2022-04-10_2335_BRUTEFORCE_HTTPS_150s.pcap": {
+      "dir": "hikari",
+      "day": "2022-04-10",
+      "attacker": "203.178.143.112",
+      "victims": [
+        "184.0.48.150",
+        "184.0.48.169"
+      ],
+      "attack": "bruteforce_https",
+      "only": true
+    }
+  },
+  "status": [
+    {
+      "pcap": "Sunday_2022-04-10_2335_BRUTEFORCE_HTTPS_150s.pcap",
+      "flows": 2179,
+      "tcp_packets": 307665,
+      "skipped": {
+        "non_tcp": 19166,
+        "non_ipv4": 212
+      },
+      "attack": 2048,
+      "size": 275188455,
+      "with_end_evidence": 2174,
+      "closed": 2175,
+      "evidence_but_not_closed": 0,
+      "end_after_duration": 0
+    }
+  ],
+  "key_overlap_with_known": 0,
+  "known_flows": [],
+  "flows_sha256": "8404cf91ccb41281ca1fb6d45391e5cbdd3078999aa63bcf415e6775bb80ff8a",
+  "code_sha256": {
+    "src/track_b/continuous_new_flows.py": "8aa761ef2caa7bc5a4c985228e6ed859e9d7b076625fdafdd05ee93833441b04",
+    "src/track_b/staged.py": "e39181ba91a8c377574e2c71bce58eadad0b84727f528875fd8a86f6bbf879c3",
+    "src/track_b/pcap_flows.py": "d6beb1f3807c5b6e32d0613075d1b0dfe4587366d1eb627ea6006d0460a46ba5"
+  },
+  "note": "점수 계산 없음. 라벨은 공격자 IP→피해자 규칙. 2021 SCANCMS 1659는 1206과 같은 공격자·피해자라는 가정"
+}

@@ -1,0 +1,52 @@
+"""[prereg §21] 행동(연결 반복)·모양(로그 길이) 입력. 같은 pcap 안에서, 이 연결보다 먼저 처리된(시작 시각 순) 연결만 쓴다.
+간격 중앙값·모양 같은 비율은 같은 쌍의 직전 연결 최대 RECENT개로 계산한다(속도 제한, 개수 ①②③은 창 전체)."""
+
+from collections import Counter, defaultdict, deque
+
+import numpy as np
+import pandas as pd
+
+WINDOW, SHAPE_N, RECENT = 60.0, 5, 50
+SEQ = [f"seq_{i}" for i in range(30)]
+W_COLS = ["pair_n", "client_n", "client_servers", "pair_gap", "pair_same_shape"]
+
+
+def log_shape(raw, k):
+    """부호 × ceil(log2(|길이|+1)), 앞 k개만(나머지 0)."""
+    x = np.asarray(raw)
+    x = np.where(np.arange(x.shape[1])[None, :] < k, x, 0)
+    return (np.sign(x) * np.ceil(np.log2(np.abs(x) + 1))).astype(int)
+
+
+def window_features(df):
+    """df: pcap, client_ip, server_ip, start_ts, seq_0..29. 반환: W_COLS 열(행 순서 유지)."""
+    out = np.zeros((len(df), len(W_COLS)))
+    shape = log_shape(df[SEQ].to_numpy(), SHAPE_N)[:, :SHAPE_N]
+    keys = [r.tobytes() for r in shape]
+    starts_all, cli_all, srv_all = df.start_ts.to_numpy(), df.client_ip.to_numpy(), df.server_ip.to_numpy()
+    for _, g in df.groupby("pcap", sort=False):
+        pos = g.index.to_numpy()
+        order = pos[np.argsort(starts_all[pos], kind="stable")]
+        client_q, client_srv = defaultdict(deque), defaultdict(Counter)   # 창 안의 (시각, 서버)
+        pair_q = defaultdict(deque)                                       # 창 안의 (시각, 행)
+        for i in order:
+            t, c, s = starts_all[i], cli_all[i], srv_all[i]
+            lo = t - WINDOW
+            cq, cs = client_q[c], client_srv[c]
+            while cq and cq[0][0] < lo:
+                _, old = cq.popleft()
+                cs[old] -= 1
+                if not cs[old]:
+                    del cs[old]
+            pq = pair_q[(c, s)]
+            while pq and pq[0][0] < lo:
+                pq.popleft()
+            recent = list(pq)[-RECENT:]
+            gaps = np.diff([p[0] for p in recent])
+            out[i] = [np.log1p(len(pq)), np.log1p(len(cq)), np.log1p(len(cs)),
+                      np.log1p(np.median(gaps)) if len(gaps) else -1,
+                      np.mean([keys[p[1]] == keys[i] for p in recent]) if recent else -1]
+            cq.append((t, s))
+            cs[s] += 1
+            pq.append((t, i))
+    return pd.DataFrame(out, columns=W_COLS, index=df.index)

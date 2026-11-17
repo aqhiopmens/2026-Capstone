@@ -1,0 +1,45 @@
+{
+  "run_id": "2026-11-16_s19",
+  "candidate": "AUG",
+  "aug_mss": [
+    1320,
+    1360,
+    1420
+  ],
+  "created": "2026-11-16T18:09:49+09:00",
+  "v2_policy": {
+    "attack": 0.86,
+    "suspect": 0.45,
+    "benign": 0.72,
+    "k_start": 4
+  },
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "prereg_sha256": "11a292d44d8b305b575250172951ac43d8538e2db9c54f22cb00407db04b40c9",
+  "inputs": {
+    "https": "1096cf8f352870eafe3a097cef5592cb7989df58a8c0ac1d6ced44e1100bf07b",
+    "xml": "56984701746445874599587ddc8f560ba016c576ca1f1e2592680b25ff314aa1",
+    "probing": "b33dc2724762d9d2f3147f8e04b19f7cb2c508b2a846923218e92cacaee8310e"
+  },
+  "proba_sha256": {
+    "base": "7f76eea05d678ddfd9cafb24c4f229d5dcfa2d76a2057fc849959631339e0448",
+    "cand": "f3b4f3a915076e654a40882a8d7e031731a66ce9e94483c977e1a6409e3adb69"
+  },
+  "rows": {
+    "v2_safe": 48691,
+    "stress_1400": 48691,
+    "stress_1380": 48691,
+    "scancms": 28410,
+    "new_victim": 3951
+  },
+  "code_sha256": {
+    "src/track_b/robust_cont.py": "0e9f8448ad6f18a337726040a71a66105db9d47a3bed0712587063a7869e85fd",
+    "src/track_b/robust_inputs.py": "fdfa8a0ffdee8e1122205d13452347de7a80afc1cbcdad35f9b1f16b960f4500",
+    "src/track_b/staged.py": "e39181ba91a8c377574e2c71bce58eadad0b84727f528875fd8a86f6bbf879c3",
+    "src/track_b/variants.py": "646cf68e12f168712f5b96a79aa9af2e85d8786fdc8a2bb4ed7e2d3f72a8430c"
+  },
+  "note": "prereg §18 2단계(§19 후보). 2022 미사용. 재분할 복사본 payload 수는 근사"
+}
