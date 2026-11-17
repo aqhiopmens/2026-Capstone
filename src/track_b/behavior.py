@@ -9,6 +9,7 @@ import pandas as pd
 WINDOW, SHAPE_N, RECENT = 60.0, 5, 50
 SEQ = [f"seq_{i}" for i in range(30)]
 W_COLS = ["pair_n", "client_n", "client_servers", "pair_gap", "pair_same_shape"]
+W2_COLS = ["pair_share", "pair_gap_cv", "pair_same_shape", "pair_rank"]  # prereg §22
 
 
 def log_shape(raw, k):
@@ -20,7 +21,7 @@ def log_shape(raw, k):
 
 def window_features(df):
     """df: pcap, client_ip, server_ip, start_ts, seq_0..29. 반환: W_COLS 열(행 순서 유지)."""
-    out = np.zeros((len(df), len(W_COLS)))
+    out = np.zeros((len(df), len(W_COLS) + 1))   # 마지막 열 = pair_gap_cv(§22)
     shape = log_shape(df[SEQ].to_numpy(), SHAPE_N)[:, :SHAPE_N]
     keys = [r.tobytes() for r in shape]
     starts_all, cli_all, srv_all = df.start_ts.to_numpy(), df.client_ip.to_numpy(), df.server_ip.to_numpy()
@@ -45,8 +46,17 @@ def window_features(df):
             gaps = np.diff([p[0] for p in recent])
             out[i] = [np.log1p(len(pq)), np.log1p(len(cq)), np.log1p(len(cs)),
                       np.log1p(np.median(gaps)) if len(gaps) else -1,
-                      np.mean([keys[p[1]] == keys[i] for p in recent]) if recent else -1]
+                      np.mean([keys[p[1]] == keys[i] for p in recent]) if recent else -1,
+                      float(np.std(gaps) / np.mean(gaps)) if len(gaps) >= 2 and np.mean(gaps) > 0 else -1]
             cq.append((t, s))
             cs[s] += 1
             pq.append((t, i))
-    return pd.DataFrame(out, columns=W_COLS, index=df.index)
+    return pd.DataFrame(out, columns=W_COLS + ["pair_gap_cv"], index=df.index)
+
+
+def w2_features(df, w):
+    """§22: 규모에 기대지 않는 행동 입력. w = window_features(df) 결과(같은 index)."""
+    pair, client = np.expm1(w.pair_n), np.expm1(w.client_n)
+    share = np.where(client > 0, pair / np.where(client > 0, client, 1), -1)
+    rank = w.pair_n.groupby(df.pcap).rank(pct=True)
+    return pd.DataFrame(dict(pair_share=share, pair_gap_cv=w.pair_gap_cv, pair_same_shape=w.pair_same_shape, pair_rank=rank), index=df.index)

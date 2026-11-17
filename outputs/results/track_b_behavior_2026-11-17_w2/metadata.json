@@ -1,0 +1,24 @@
+{
+  "run_id": "2026-11-17_w2",
+  "created": "2026-11-17T18:32:31+09:00",
+  "k": 10,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "prereg_sha256": "10fef2e836048d82001a478e7ff114f371807acaea72863ec78018361a3e60be",
+  "inputs": {
+    "https": "1096cf8f352870eafe3a097cef5592cb7989df58a8c0ac1d6ced44e1100bf07b",
+    "xml": "56984701746445874599587ddc8f560ba016c576ca1f1e2592680b25ff314aa1",
+    "probing": "b33dc2724762d9d2f3147f8e04b19f7cb2c508b2a846923218e92cacaee8310e",
+    "new": "9879728cd2c46a683d5a56746a28385fe48d3f12507730b5b0f99af9f3a22e4c",
+    "sunday": "8404cf91ccb41281ca1fb6d45391e5cbdd3078999aa63bcf415e6775bb80ff8a"
+  },
+  "code_sha256": {
+    "src/track_b/behavior_eval.py": "7a2e9140bdc67a8a5d0861b7f9623049f0111c52f6379a978b856a84619ef71b",
+    "src/track_b/behavior.py": "5c2674b5377cb02facd5eb91081b66ee7f2b4482fb76ce28c5ff672f881ac702",
+    "src/track_b/robust_inputs.py": "fdfa8a0ffdee8e1122205d13452347de7a80afc1cbcdad35f9b1f16b960f4500"
+  },
+  "note": "prereg §21. 2022는 이미 본 자료, 한 번만 평가"
+}

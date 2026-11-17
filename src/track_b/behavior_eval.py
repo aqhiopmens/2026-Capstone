@@ -16,7 +16,7 @@ import pandas as pd
 
 from src.common.models import make_model
 from src.common.results import sha256_file
-from src.track_b.behavior import W_COLS, log_shape, window_features
+from src.track_b.behavior import W2_COLS, W_COLS, log_shape, w2_features, window_features
 from src.track_b.four_class import ATTACKS, COLS, XML, assign_parts
 from src.track_b.robust_inputs import make_input
 
@@ -30,22 +30,27 @@ MODELS = ("base", "S", "W", "S+W")
 
 
 def with_w(df):
-    return pd.concat([df.reset_index(drop=True), window_features(df.reset_index(drop=True))], axis=1)
+    df = df.reset_index(drop=True)
+    w = window_features(df)
+    w2 = w2_features(df, w).add_prefix("w2_")
+    return pd.concat([df, w, w2], axis=1)
 
 
 def feats(df, model):
     raw = df[SEQ].to_numpy().astype(int)
     if model == "base":
         return make_input(raw, K, "base")
-    s, w = log_shape(raw, K), df[W_COLS].to_numpy()
-    return {"S": s, "W": w, "S+W": np.hstack([s, w])}[model]
+    s, w, w2 = log_shape(raw, K), df[W_COLS].to_numpy(), df[["w2_" + c for c in W2_COLS]].to_numpy()
+    return {"S": s, "W": w, "S+W": np.hstack([s, w]), "W2": w2, "S+W2": np.hstack([s, w2])}[model]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("new-run-id", "sunday-run-id", "flows-run-id", "xml-flows-run-id", "probing-run-id", "run-id"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--models", default=",".join(MODELS), help="쉼표 구분(base는 항상 포함). §22는 W2,S+W2")
     args = parser.parse_args()
+    models = ["base"] + [m for m in args.models.split(",") if m != "base"]
     from src.common.config import DATA_DIR
 
     root = Path(__file__).resolve().parents[2]
@@ -72,7 +77,7 @@ def main():
         evals[short] = new[new.pcap == pcap]
 
     rows = []
-    for model in MODELS:
+    for model in models:
         xtr, ytr = feats(train, model), train.label.to_numpy()
         xte = {k: feats(v, model) for k, v in evals.items()}
         for seed in SEEDS:
@@ -92,7 +97,7 @@ def main():
         return res[(res.model == model) & (res.seed == seed) & (res.slice == slc)].iloc[0]
 
     crit = {}
-    for model in MODELS[1:]:
+    for model in models[1:]:
         per = []
         for seed in SEEDS:
             r22 = {c: get(model, seed, c) for c in CAPS22.values()}

@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.track_b.behavior import log_shape, window_features
+from src.track_b.behavior import log_shape, w2_features, window_features
 
 
 def row(values, n=30):
@@ -70,6 +70,23 @@ class WindowTests(unittest.TestCase):
         self.assertAlmostEqual(w.pair_same_shape[2], 0.0)
         # 행 1: -1200과 -1400은 같은 구간 → 1/1
         self.assertAlmostEqual(w.pair_same_shape[1], 1.0)
+
+
+class W2Tests(unittest.TestCase):
+    def test_gap_cv_share_and_rank(self):
+        df = flows([("p", "c", "s", t, 517, -1400) for t in (0.0, 1.0, 3.0, 6.0)] + [("p", "c", "u", 6.5, 300, -50)])
+        w = window_features(df)
+        w2 = w2_features(df, w)
+        # 행 3(6초): 간격 1,2 → 평균 1.5, 표준편차 0.5 → CV 1/3
+        self.assertAlmostEqual(w2.pair_gap_cv[3], 1 / 3)
+        self.assertEqual(w2.pair_gap_cv[1], -1)            # 간격 2개 미만
+        # 행 4(6.5초, 서버 u): 같은 쌍 0, 같은 클라이언트 4 → share 0
+        self.assertAlmostEqual(w2.pair_share[4], 0.0)
+        # 행 3: 같은 쌍 3, 같은 클라이언트 3 → share 1
+        self.assertAlmostEqual(w2.pair_share[3], 1.0)
+        self.assertEqual(w2.pair_share[0], -1)             # 앞선 연결 없음
+        # pair_n 순위: 행 0과 4는 0(공동 최하), 행 3이 최상 → 1.0
+        self.assertAlmostEqual(w2.pair_rank[3], 1.0)
 
 
 if __name__ == "__main__":
