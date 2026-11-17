@@ -60,3 +60,23 @@ def w2_features(df, w):
     share = np.where(client > 0, pair / np.where(client > 0, client, 1), -1)
     rank = w.pair_n.groupby(df.pcap).rank(pct=True)
     return pd.DataFrame(dict(pair_share=share, pair_gap_cv=w.pair_gap_cv, pair_same_shape=w.pair_same_shape, pair_rank=rank), index=df.index)
+
+
+C_COLS = ["c_dup", "c_div", "c_share", "c_resp_cv", "c_rank"]  # prereg §26
+
+
+def client_features(df, k=10):
+    """§26: 같은 pcap·같은 클라이언트의 모든 연결로 계산하는 클라이언트 단위 입력(저장된 pcap 전체 기준)."""
+    head = df[SEQ[:k]].to_numpy().astype(np.int64)
+    vec = pd.util.hash_pandas_object(pd.DataFrame(head), index=False).to_numpy()
+    resp = np.where(head < 0, -head, 0).sum(axis=1).astype(float)
+    t = pd.DataFrame(dict(pcap=df.pcap.to_numpy(), cli=df.client_ip.to_numpy(), srv=df.server_ip.to_numpy(), vec=vec, resp=resp), index=df.index)
+    g = t.groupby(["pcap", "cli"])
+    n = g.vec.transform("size").astype(float)
+    dup = t.groupby(["pcap", "cli", "vec"]).vec.transform("size") / n
+    div = g.vec.transform("nunique") / n
+    share = t.groupby(["pcap", "cli", "srv"]).vec.transform("size") / n
+    mean, std = g.resp.transform("mean"), g.resp.transform("std", ddof=0)
+    cv = np.where(n > 1, np.where(mean > 0, std / mean.where(mean > 0, 1), 0), -1)
+    rank = n.groupby(t.pcap).rank(pct=True, method="max")
+    return pd.DataFrame(dict(c_dup=dup, c_div=div, c_share=share, c_resp_cv=cv, c_rank=rank), index=df.index)

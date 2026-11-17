@@ -16,7 +16,7 @@ import pandas as pd
 
 from src.common.models import make_model
 from src.common.results import sha256_file
-from src.track_b.behavior import W2_COLS, W_COLS, log_shape, w2_features, window_features
+from src.track_b.behavior import C_COLS, W2_COLS, W_COLS, client_features, log_shape, w2_features, window_features
 from src.track_b.four_class import ATTACKS, COLS, XML, assign_parts
 from src.track_b.robust_inputs import make_input
 
@@ -33,7 +33,7 @@ def with_w(df):
     df = df.reset_index(drop=True)
     w = window_features(df)
     w2 = w2_features(df, w).add_prefix("w2_")
-    return pd.concat([df, w, w2], axis=1)
+    return pd.concat([df, w, w2, client_features(df)], axis=1)
 
 
 def feats(df, model):
@@ -41,7 +41,10 @@ def feats(df, model):
     if model == "base":
         return make_input(raw, K, "base")
     s, w, w2 = log_shape(raw, K), df[W_COLS].to_numpy(), df[["w2_" + c for c in W2_COLS]].to_numpy()
-    return {"S": s, "W": w, "S+W": np.hstack([s, w]), "W2": w2, "S+W2": np.hstack([s, w2])}[model]
+    c = df[C_COLS].to_numpy()
+    return {"S": s, "W": w, "S+W": np.hstack([s, w]), "W2": w2, "S+W2": np.hstack([s, w2]), "C": c, "S+C": np.hstack([s, c]),
+            "C3": df[["c_dup", "c_div", "c_resp_cv"]].to_numpy(),  # §27
+            "S+C3": np.hstack([s, df[["c_dup", "c_div", "c_resp_cv"]].to_numpy()])}[model]
 
 
 def main():

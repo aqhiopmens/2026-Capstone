@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from src.track_b.behavior import log_shape, w2_features, window_features
+from src.track_b.behavior import client_features, log_shape, w2_features, window_features
 
 
 def row(values, n=30):
@@ -87,6 +87,23 @@ class W2Tests(unittest.TestCase):
         self.assertEqual(w2.pair_share[0], -1)             # 앞선 연결 없음
         # pair_n 순위: 행 0과 4는 0(공동 최하), 행 3이 최상 → 1.0
         self.assertAlmostEqual(w2.pair_rank[3], 1.0)
+
+
+class ClientTests(unittest.TestCase):
+    def test_client_level_repetition_diversity_share_and_cv(self):
+        # 클라이언트 a: 같은 벡터 3개(서버 s), 다른 벡터 1개(서버 t) / 클라이언트 b: 1개
+        df = flows([("p", "a", "s", 0.0, 517, -100), ("p", "a", "s", 1.0, 517, -100), ("p", "a", "s", 2.0, 517, -100),
+                    ("p", "a", "t", 3.0, 300, -300), ("p", "b", "s", 4.0, 517, -100)])
+        c = client_features(df)
+        self.assertAlmostEqual(c.c_dup[0], 3 / 4)
+        self.assertAlmostEqual(c.c_dup[3], 1 / 4)
+        self.assertAlmostEqual(c.c_div[0], 2 / 4)
+        self.assertAlmostEqual(c.c_share[0], 3 / 4)
+        self.assertAlmostEqual(c.c_share[3], 1 / 4)
+        # 서버 쪽 바이트 100,100,100,300 → 평균 150, 표준편차 sqrt(7500)=86.60 → CV 0.5774
+        self.assertAlmostEqual(c.c_resp_cv[0], (7500 ** 0.5) / 150)
+        self.assertEqual(c.c_resp_cv[4], -1)               # 연결 1개
+        self.assertAlmostEqual(c.c_rank[0], 1.0)          # a의 연결 수가 pcap에서 가장 많음
 
 
 if __name__ == "__main__":

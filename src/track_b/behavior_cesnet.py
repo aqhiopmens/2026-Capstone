@@ -22,6 +22,8 @@ from src.track_b.four_class import ATTACKS, COLS, XML, assign_parts
 SEEDS, ATT_CAP, BEN_CAP = (0, 1, 2), 300, 2000
 FP_LIMIT, DROP, DET_MIN, BIG = 0.0005, 0.01, 0.50, 2000
 INPUTS = ("base", "W", "W2", "S+W2")
+INPUTS_C = ("base", "C", "S+C")  # §26
+INPUTS_C3 = ("base", "C3", "S+C3")  # §27
 SEQ = [f"seq_{i}" for i in range(30)]
 NEW_VICTIM = "https_0416_new_victim"
 
@@ -45,11 +47,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("new-run-id", "sunday-run-id", "flows-run-id", "xml-flows-run-id", "probing-run-id", "run-id"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument("--client", action="store_true", help="§26 클라이언트 단위 입력(C, S+C)으로 실행")
+    parser.add_argument("--client3", action="store_true", help="§27 반복 신호만(C3, S+C3)으로 실행")
     args = parser.parse_args()
     from src.common.config import DATA_DIR
 
     root = Path(__file__).resolve().parents[2]
-    out = root / "outputs/results" / f"track_b_behavior_cesnet_{args.run_id}"
+    inputs = INPUTS_C3 if args.client3 else INPUTS_C if args.client else INPUTS
+    prefix = "track_b_behavior_client3" if args.client3 else "track_b_behavior_client" if args.client else "track_b_behavior_cesnet"
+    out = root / "outputs/results" / f"{prefix}_{args.run_id}"
     if out.exists():
         raise FileExistsError("기존 결과를 덮어쓰지 않습니다")
     prereg = Path(r"C:\Users\kyle1\projects\2026-Capstone\docs\track_b_staged_prereg.md")
@@ -73,7 +79,7 @@ def main():
         evals[short] = new[new.pcap == pcap]
     sets = {"H": train21, "HC": pd.concat([train21, ces_tr], ignore_index=True), "HCb": pd.concat([train21, ces_tr[ces_tr.label == "benign"]], ignore_index=True)}
     rows = []
-    for inp in INPUTS:
+    for inp in inputs:
         xte = {k: feats(v, inp) for k, v in evals.items()}
         for tag, tr in sets.items():
             xtr, ytr = feats(tr, inp), tr.label.to_numpy()
@@ -95,7 +101,7 @@ def main():
 
     crit = {}
     for tag in sets:
-        for inp in INPUTS:
+        for inp in inputs:
             ok = True
             for seed in SEEDS:
                 for c in CAPS22.values():

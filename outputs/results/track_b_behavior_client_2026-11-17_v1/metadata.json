@@ -1,0 +1,25 @@
+{
+  "run_id": "2026-11-17_v1",
+  "created": "2026-11-17T19:20:32+09:00",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "caps": {
+    "attack": 300,
+    "benign": 2000
+  },
+  "cesnet_rows_after_keep": 379928,
+  "cesnet_train": 14771,
+  "cesnet_test": 4916,
+  "prereg_sha256": "c1f0d536ebac23be7719f264bec001021231a068e44c7b1fd6ffd2ea4fd319ae",
+  "cesnet_sha256": "4e4c0b2fd71c31a36acd0c64451df813b33e551776d6583de73e17ae23a8c344",
+  "code_sha256": {
+    "src/track_b/behavior_cesnet.py": "63a0322bcc666d4df3e64288df1299dfcf1bc9c24b4897ef869bcca580a5cad7",
+    "src/track_b/behavior_eval.py": "32e6117862a92f4a3ec9c936d64a35fe58146d4f7a01468d39d2269fe1e7928e",
+    "src/track_b/behavior.py": "dbd365277512ea731554c5335648888af1fe2cc1d517b76a589e62ec915daa30",
+    "src/track_b/cesnet_pool.py": "154113c7680494a45b1918554edadad357228fa6b8a5b3ccc7f08e4c92bbb03d"
+  },
+  "note": "탐색적, prereg §25. 2022는 학습 미사용, 이미 본 자료"
+}
