@@ -2,7 +2,16 @@
 
 > **새 세션은 작업 전에 이 문서를 먼저 읽는다.** 지금 어디까지 왔는지와 다음 할 일을 적는다. 상태가 바뀌면 이 문서를 고친다. 설계는 [plan.md](plan.md), 결정 이력은 [decisions.md](decisions.md), 협업 규칙은 [workflow.md](workflow.md).
 
-기준일: 2026-11-05
+기준일: 2026-11-17
+
+## 트랙 B 현재 상태 (2026-11-17, 제출일)
+
+- **시연 모델 확정:** HIKARI 4클래스 v2(정상·Probing·XML·HTTPS 무차별 대입), RF 시드 0, 연속 판정 4단계(k=4..20, τ 0.86/0.45/0.72 내부값). 모델 파일 `DATA_DIR/models/track_b_v2_continuous/`(models.joblib k=1..20, metadata.json, golden.csv). 코드는 `b/staged` 브랜치(`af01c8d` 기준, 이후 실험 커밋 포함).
+- **연결 경로:** 첫 payload가 ClientHello인 TCP 연결만 판정(`tls_flows.py`, 포트 무관). 그 밖은 "범위 밖". 홈은 공격·의심·정상, 보류·범위 밖은 건수 한 줄과 상세 창. 슬라이더 없음, τ·K 숫자는 화면에 쓰지 않음.
+- **대시보드:** 별도 세션(`b/dashboard`)에서 업계 표준 배치(요약 카드 + 막대 하나 + 연결 표)로 구현 중.
+- **새 환경 일반화:** prereg §18~§27의 탐색은 모두 기준 미달, v2 유지. 원인과 결과는 [prereg](track_b_staged_prereg.md) §22.1·§24.1·§27.1.
+- **범위 밖·후속:** TLS C&C(Stratosphere, §16·§17), 평문 모델(CIC), CESNET 모델, 서버 쪽 정상 이용자 자료(Masaryk)로 클라이언트 반복 신호 검증.
+- **남은 일:** 대시보드 완성, 보고서 정리, `b/staged` PR(병합은 승인 후).
 
 ## 한눈에
 
