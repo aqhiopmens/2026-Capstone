@@ -1,0 +1,5 @@
+﻿title,first_author,year,doi,venue,verified,reason
+Machine Learning for Encrypted Malware Traffic Classification,Anderson,2017,10.1145/3097983.3098163,ACM SIGKDD Conference on Knowledge Discovery and Data Mining (KDD),Y,"2018 이전 고전, 카탈로그 제외, 인용 후보"
+Early application identification,Bernaille,2006,10.1145/1368436.1368445,ACM International Conference on emerging Networking EXperiments and Technologies (CoNEXT),Y,"2018 이전 고전, 카탈로그 제외, 인용 후보"
+A Baseline for Detecting Misclassified and Out-of-Distribution Examples in Neural Networks,Hendrycks,2017,10.48550/arxiv.1610.02136,arXiv (Cornell University),Y,"2018 이전 고전, 카탈로그 제외, 인용 후보"
+Transcend: Detecting Concept Drift in Malware Classification Models,Jordaney,2017,,,N,"2018 이전 고전, 카탈로그 제외, 인용 후보"
