@@ -43,3 +43,8 @@ outputs/results/ood_threshold_*_pattern_group_rf_*_s[012]/
 
 # 저장 권한으로 첫 모델 뒤 중단된 미완료 배치는 로컬 보존
 outputs/results/ood_threshold_2026-10-31_mac/
+
+# 공개 저장소: 결과보고서(서명·연락처), 대본, 논문 원문은 올리지 않음
+*.hwp
+docs/capstone2/최종발표_대본_질의응답.docx
+papers/**/*.pdf

@@ -1,0 +1,7 @@
+﻿title,doi,reason
+BoAu: Malicious traffic detection with noise labels based on boundary augmentation (B010),10.1016/j.cose.2023.103300,"Elsevier 유료, OA 판본 없음 (Semantic Scholar: CLOSED). 학교 도서관 접속 필요"
+SPN: A Method of Few-Shot Traffic Classification With OOD Detection (C012),10.1109/access.2023.3325065,IEEE Access는 OA이나 ieeexplore가 자동 다운로드 차단. 브라우저에서 직접 저장 필요
+"Pitfalls in Machine Learning for Computer Security, CACM 2024 (B006)",10.1145/3643456,"ACM 봇 차단. arXiv 전신판(2010.09470)은 받음. CACM판은 브라우저에서 직접 저장(CC BY-NC-ND, 오픈)"
+Generating Network Intrusion Detection Dataset... HIKARI-2021 (카드 HIKARI2021),10.3390/app11177868,MDPI가 자동 다운로드 Access Denied. 브라우저에서 직접 저장(CC BY)
+Data Drift in DL: Lessons Learned from Encrypted Traffic Classification (C156),10.23919/ifipnetworking55013.2022.9829791,저자 공개본(rboutaba.cs.uwaterloo.ca/Papers/Conferences/2022/MalekghainiIFIP22.pdf)과 Waterloo 호스트가 이 PC·웹 조회 모두에서 연결 거부(ECONNREFUSED). IEEE Xplore 유료. 학교 도서관·VPN 또는 나중에 재시도
+Deep learning for encrypted traffic classification in the face of data drift: An empirical study (C157),10.1016/j.comnet.2023.109648,저자 공개본(.../Papers/Journals/2023/MalekghainiComputerNetworks2023.pdf) 같은 이유로 연결 거부. Elsevier 유료. 석사 논문(UWSpace handle 10012/19058)도 같은 대학 호스트라 접근 불가

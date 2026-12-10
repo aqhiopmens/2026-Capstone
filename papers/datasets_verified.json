@@ -1,0 +1,20 @@
+{
+ "HIKARI-2021": {
+  "title": "Generating Network Intrusion Detection Dataset Based on Real and Encrypted Synthetic Attack Traffic",
+  "authors": "Andrey Ferriyan; Achmad Husni Thamrin; Keiji Takeda; Jun Murai",
+  "year": 2021,
+  "venue": "Applied Sciences",
+  "doi": "10.3390/app11177868",
+  "url": "https://doi.org/10.3390/app11177868",
+  "cites": 122
+ },
+ "Malicious_TLS": {
+  "title": "BoAu: Malicious traffic detection with noise labels based on boundary augmentation",
+  "authors": "Qingjun Yuan; Chang Liu; Wentao Yu; Yuefei Zhu; Gang Xiong; Yongjuan Wang 외",
+  "year": 2023,
+  "venue": "Computers & Security",
+  "doi": "10.1016/j.cose.2023.103300",
+  "url": "https://doi.org/10.1016/j.cose.2023.103300",
+  "cites": 36
+ }
+}
