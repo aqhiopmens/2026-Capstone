@@ -1,0 +1,173 @@
+[
+  {
+    "k": 5,
+    "effect": "R",
+    "s1": false,
+    "s2": true,
+    "gains": {
+      "XML0411": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "XML0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "HTTPS0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "sel_new_victim": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      }
+    },
+    "passed": false
+  },
+  {
+    "k": 5,
+    "effect": "D",
+    "s1": false,
+    "s2": true,
+    "gains": {
+      "XML0411": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "XML0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "HTTPS0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "sel_new_victim": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      }
+    },
+    "passed": false
+  },
+  {
+    "k": 5,
+    "effect": "CESNET-in",
+    "apps_detection": 0.9934497816593887,
+    "backbone_fp_max": 0.00325,
+    "passed": false
+  },
+  {
+    "k": 10,
+    "effect": "R",
+    "s1": false,
+    "s2": true,
+    "gains": {
+      "XML0411": {
+        "mean": -0.12371794871794872,
+        "min_seed": -0.1239010989010989
+      },
+      "XML0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "HTTPS0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "sel_new_victim": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      }
+    },
+    "passed": false
+  },
+  {
+    "k": 10,
+    "effect": "D",
+    "s1": false,
+    "s2": true,
+    "gains": {
+      "XML0411": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "XML0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "HTTPS0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "sel_new_victim": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      }
+    },
+    "passed": false
+  },
+  {
+    "k": 10,
+    "effect": "CESNET-in",
+    "apps_detection": 0.987627365356623,
+    "backbone_fp_max": 0.0005,
+    "passed": true
+  },
+  {
+    "k": 20,
+    "effect": "R",
+    "s1": false,
+    "s2": true,
+    "gains": {
+      "XML0411": {
+        "mean": 0.2913919413919414,
+        "min_seed": -0.12362637362637363
+      },
+      "XML0412": {
+        "mean": 0.7968992248062016,
+        "min_seed": 0.7906976744186046
+      },
+      "HTTPS0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "sel_new_victim": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      }
+    },
+    "passed": false
+  },
+  {
+    "k": 20,
+    "effect": "D",
+    "s1": false,
+    "s2": false,
+    "gains": {
+      "XML0411": {
+        "mean": -0.3326923076923077,
+        "min_seed": -0.9980769230769231
+      },
+      "XML0412": {
+        "mean": -0.7937984496124031,
+        "min_seed": -0.8
+      },
+      "HTTPS0412": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      },
+      "sel_new_victim": {
+        "mean": 0.0,
+        "min_seed": 0.0
+      }
+    },
+    "passed": false
+  },
+  {
+    "k": 20,
+    "effect": "CESNET-in",
+    "apps_detection": 0.7165211062590976,
+    "backbone_fp_max": 0.00075,
+    "passed": false
+  }
+]

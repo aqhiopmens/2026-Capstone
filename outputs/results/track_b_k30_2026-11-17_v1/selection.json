@@ -1,0 +1,7 @@
+{
+  "tau_attack": 0.86,
+  "k_start": 4,
+  "tau_benign": 0.5,
+  "tau_suspect": 0.4,
+  "suspect_disabled": false
+}

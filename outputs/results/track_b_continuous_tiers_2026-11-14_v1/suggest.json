@@ -1,0 +1,7 @@
+{
+  "rule": "prereg §12",
+  "tau_attack": 0.86,
+  "tau_benign": 0.72,
+  "tau_suspect": 0.4,
+  "exploratory": true
+}

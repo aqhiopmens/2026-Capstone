@@ -1,0 +1,50 @@
+{
+  "policies": {
+    "v2": {
+      "attack_n": 2047,
+      "detected": 0,
+      "detection": 0.0,
+      "type_hit": 0,
+      "benign_n": 77,
+      "fp": 0,
+      "fp_rate": 0.0,
+      "statuses": {
+        "benign": {
+          "normal": 73,
+          "suspect": 4
+        },
+        "bruteforce_https": {
+          "normal": 2040,
+          "hold": 6,
+          "suspect": 1
+        }
+      }
+    },
+    "aug2": {
+      "attack_n": 2047,
+      "detected": 0,
+      "detection": 0.0,
+      "type_hit": 0,
+      "benign_n": 77,
+      "fp": 0,
+      "fp_rate": 0.0,
+      "statuses": {
+        "benign": {
+          "normal": 77
+        },
+        "bruteforce_https": {
+          "normal": 2047
+        }
+      }
+    }
+  },
+  "verdict": {
+    "gain": 0.0,
+    "passed": false,
+    "normals_below_2000": true,
+    "no_input_connections": 55,
+    "one_sided_inputs": 0,
+    "label_basis": "HIKARI 제공 ALLFLOWMETER_HIKARI2022.csv와 연결 단위 대조 일치(정상 77 Benign, 공격 2,047 Bruteforce, 충돌 0)"
+  },
+  "model_dir": null
+}

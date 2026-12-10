@@ -1,0 +1,27 @@
+{
+  "run_id": "2026-11-15_v1",
+  "flows_sha256": "ed0aa2cce5cba7e96c26223fc2aa7d688e4ddb829be2ba62d2414dcd968e8e35",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "k_main": 10,
+  "k_aux": [
+    5,
+    20
+  ],
+  "cap_n": 3000,
+  "min_n": 100,
+  "limits": {
+    "fp": 0.01,
+    "detect": 0.9,
+    "unseen": 0.8
+  },
+  "code_sha256": {
+    "src/track_b/stratosphere_run.py": "b5c1a88b7f8364d7d6b9cc77f612757f05070bb026315c794328d443dd0d86ec",
+    "src/track_b/stratosphere_eval.py": "3ea020a197adbd82244074afad0bb632fe77714b382194c84b14daf74e5375df",
+    "src/track_b/tls_flows.py": "834aba7275c12fffc5f5f3e31a2e5c20fe4f7775853d9dd4e5b3bedcec439488"
+  },
+  "note": "탐색적, prereg §16. HIKARI 정상 오탐·Malicious_TLS 비교는 별도 스크립트로 보고"
+}

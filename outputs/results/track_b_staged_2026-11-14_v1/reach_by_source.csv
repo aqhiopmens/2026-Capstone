@@ -1,0 +1,8 @@
+source,label,rows,reached_k5,reached_k10,reached_k20
+https_0416,benign,27715,26301,14072,6290
+https_0416,bruteforce_https,1533,1531,1531,1531
+https_0416_new_victim,bruteforce_https,3951,3951,3948,2056
+probing_test,benign,1316,932,847,462
+probing_test,probing,9747,9747,8260,197
+xml_0417,benign,4455,3379,3077,1605
+xml_0417,bruteforce_xml,3925,3925,3925,0

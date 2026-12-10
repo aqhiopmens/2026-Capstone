@@ -1,0 +1,60 @@
+{
+  "summary": {
+    "flows_by_port": {
+      "443": 2440,
+      "444": 125,
+      "8143": 2
+    },
+    "n": 2567,
+    "midstream": 0,
+    "payload_packets_median": 2.0,
+    "first_packet_top": {
+      "88": 0.463,
+      "313": 0.449,
+      "526": 0.04,
+      "45": 0.024,
+      "527": 0.006
+    },
+    "second_packet_top": {
+      "-980": 0.343,
+      "-204": 0.301,
+      "-976": 0.12,
+      "-454": 0.086,
+      "-453": 0.059
+    },
+    "over_1514": 0.0,
+    "mss_multiples": {
+      "1428": 0.0,
+      "1448": 0.0,
+      "1460": 0.0
+    }
+  },
+  "hikari_pred": {
+    "k5": {
+      "benign": 2567
+    },
+    "k10": {
+      "benign": 2567
+    },
+    "k20": {
+      "benign": 2567
+    }
+  },
+  "mtls_pred": {
+    "k10": {
+      "benign": 1302,
+      "DridexCC_None_TLS_CC": 1210,
+      "CobaltStrike_None_TLS_CC": 52,
+      "Caphaw.A_None_TLS_CC": 1,
+      "Caphaw.AH_None_TLS_CC": 1,
+      "Upatre_None_TLS_CC": 1
+    },
+    "k30": {
+      "benign": 1302,
+      "DridexCC_None_TLS_CC": 1210,
+      "CobaltStrike_None_TLS_CC": 52,
+      "Caphaw.AH_None_TLS_CC": 3
+    }
+  },
+  "note": "탐색적. 감염 호스트의 TLS 포트 연결을 전부 C&C로 가정, Dridex 라벨은 Stratosphere 설명(Probable name: Dridex)"
+}

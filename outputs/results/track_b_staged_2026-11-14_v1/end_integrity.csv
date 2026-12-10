@@ -1,0 +1,4 @@
+pcap,flows,with_evidence,closed,evidence_but_not_closed,closed_but_no_evidence,end_after_duration,end_before_last_payload
+Friday_2021-04-16_2304.pcap,33560,32161,32171,0,10,0,147
+Saturday_2021-04-17_0357.pcap,8417,7201,7229,0,28,0,50
+Sunday_2021-05-02_1206.pcap,44029,42314,42322,0,8,0,56

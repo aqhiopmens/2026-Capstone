@@ -1,0 +1,13 @@
+pcap,seed,extra_detect_vs_fixed10,lost_vs_fixed10,new_false_alarm_vs_fixed10,wrong_first_alert_type
+Monday_2022-04-11_0622_BRUTEFORCE_XML_150s.pcap,0,0,450,0,0
+Sunday_2021-05-02_1659.pcap,0,1,0,0,0
+Tuesday_2022-04-12_0554_BRUTEFORCE_HTTPS_169s.pcap,0,0,0,0,0
+Tuesday_2022-04-12_1418_BRUTEFORCE_XML_169s.pcap,0,0,0,0,0
+Monday_2022-04-11_0622_BRUTEFORCE_XML_150s.pcap,1,0,451,0,0
+Sunday_2021-05-02_1659.pcap,1,1,0,0,0
+Tuesday_2022-04-12_0554_BRUTEFORCE_HTTPS_169s.pcap,1,0,0,0,0
+Tuesday_2022-04-12_1418_BRUTEFORCE_XML_169s.pcap,1,0,0,0,0
+Monday_2022-04-11_0622_BRUTEFORCE_XML_150s.pcap,2,0,450,0,0
+Sunday_2021-05-02_1659.pcap,2,1,0,0,0
+Tuesday_2022-04-12_0554_BRUTEFORCE_HTTPS_169s.pcap,2,0,0,0,0
+Tuesday_2022-04-12_1418_BRUTEFORCE_XML_169s.pcap,2,0,0,0,0

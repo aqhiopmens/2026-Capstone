@@ -1,0 +1,125 @@
+{
+  "summary": {
+    "ranking": [
+      "AUG",
+      "AUG+HM"
+    ],
+    "decision": "2단계로"
+  },
+  "candidates": {
+    "AUG": {
+      "safe": true,
+      "pass_new_victim": false,
+      "pass_stress": true,
+      "passed": true,
+      "score": 0.49932901503096067,
+      "per_seed": [
+        {
+          "seed": 0,
+          "drops": {
+            "probing": 0.0,
+            "bruteforce_xml": 0.0007643312101910382,
+            "bruteforce_https": 0.0
+          },
+          "fp_safe": 0.0,
+          "fp_stress": {
+            "1380": 0.0,
+            "1400": 0.0
+          },
+          "gain_new_victim": 0.0,
+          "gain_stress": 0.9986580300619213,
+          "safe": true
+        },
+        {
+          "seed": 1,
+          "drops": {
+            "probing": -3.017956843220926e-05,
+            "bruteforce_xml": 0.0007643312101910382,
+            "bruteforce_https": 0.0
+          },
+          "fp_safe": 0.0,
+          "fp_stress": {
+            "1380": 0.0,
+            "1400": 0.0
+          },
+          "gain_new_victim": 0.0,
+          "gain_stress": 0.9986580300619213,
+          "safe": true
+        },
+        {
+          "seed": 2,
+          "drops": {
+            "probing": -3.017956843220926e-05,
+            "bruteforce_xml": 0.0007643312101910382,
+            "bruteforce_https": 0.0
+          },
+          "fp_safe": 0.0,
+          "fp_stress": {
+            "1380": 0.0,
+            "1400": 0.0
+          },
+          "gain_new_victim": 0.0,
+          "gain_stress": 0.9986580300619213,
+          "safe": true
+        }
+      ]
+    },
+    "AUG+HM": {
+      "safe": true,
+      "pass_new_victim": false,
+      "pass_stress": true,
+      "passed": true,
+      "score": 0.49932901503096067,
+      "per_seed": [
+        {
+          "seed": 0,
+          "drops": {
+            "probing": 6.0359136864307494e-05,
+            "bruteforce_xml": 0.0015286624203821875,
+            "bruteforce_https": 0.005218525766470972
+          },
+          "fp_safe": 0.0,
+          "fp_stress": {
+            "1380": 0.0,
+            "1400": 0.0
+          },
+          "gain_new_victim": 0.0,
+          "gain_stress": 0.9986580300619213,
+          "safe": true
+        },
+        {
+          "seed": 1,
+          "drops": {
+            "probing": -3.017956843220926e-05,
+            "bruteforce_xml": 0.0015286624203821875,
+            "bruteforce_https": 0.0032615786040443018
+          },
+          "fp_safe": 0.0,
+          "fp_stress": {
+            "1380": 0.0,
+            "1400": 0.0
+          },
+          "gain_new_victim": 0.0,
+          "gain_stress": 0.9986580300619213,
+          "safe": true
+        },
+        {
+          "seed": 2,
+          "drops": {
+            "probing": -3.017956843220926e-05,
+            "bruteforce_xml": 0.0015286624203821875,
+            "bruteforce_https": 0.002609262883235486
+          },
+          "fp_safe": 0.0,
+          "fp_stress": {
+            "1380": 0.0,
+            "1400": 0.0
+          },
+          "gain_new_victim": 0.0,
+          "gain_stress": 0.9986580300619213,
+          "safe": true
+        }
+      ]
+    }
+  }
+}

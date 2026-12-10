@@ -1,0 +1,21 @@
+{
+  "run_id": "2026-11-14_v1",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "ks": [
+    10,
+    30
+  ],
+  "track_a_inputs": {
+    "features.csv": "92e9f3dcae130b79388f9e687e319bcb80198070528b6ecb6a652a916b8f3512",
+    "rows.csv": "0e10d29e4d900220584594eea9123a3369400a8520e742aa8edb68008530a74c",
+    "splits.csv": "0931b828c0f12822b009111821582fc29b581aa28fe7b4cb25d368aa813a1c12"
+  },
+  "new_flows_sha256": "9879728cd2c46a683d5a56746a28385fe48d3f12507730b5b0f99af9f3a22e4c",
+  "code_sha256": {
+    "src/track_b/mtls_compat.py": "88e3ff7be830154aa9c4e8aeca5b5fb0a828a2541356bf83aa70b8a901e78238"
+  }
+}

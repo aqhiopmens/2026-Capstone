@@ -1,0 +1,17 @@
+{
+  "run_id": "2026-11-17_v1",
+  "created": "2026-11-17T18:48:04+09:00",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "benign_cap": 5000,
+  "prereg_sha256": "a558536b83600faa89a0246f19e9bbff392713076253aa1932604e0dbdd21c91",
+  "code_sha256": {
+    "src/track_b/behavior_loco.py": "36145339aa6ee2b79493466a9c79d50530901e82d2867833ad7f832d780ab827",
+    "src/track_b/behavior_eval.py": "7a2e9140bdc67a8a5d0861b7f9623049f0111c52f6379a978b856a84619ef71b",
+    "src/track_b/behavior.py": "5c2674b5377cb02facd5eb91081b66ee7f2b4482fb76ce28c5ff672f881ac702"
+  },
+  "note": "탐색적, prereg §24. 2022를 학습·평가 모두 사용, 대시보드 미사용"
+}

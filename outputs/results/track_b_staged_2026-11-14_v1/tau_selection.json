@@ -1,0 +1,23 @@
+{
+  "run_id": "2026-11-14_v1",
+  "taus": [
+    0.5,
+    1.0
+  ],
+  "tau_5-10-20": 0.53,
+  "keep_stage20_all_seeds": false,
+  "tau_5-10": 0.53,
+  "stages": [
+    5,
+    10
+  ],
+  "tau": 0.53,
+  "selection_failed": false,
+  "inputs": {
+    "proba": "018cf1c7f3d379acf3c8c8c0f25599bd390e600a2f033dfdc12862a4ab7e4d3b"
+  },
+  "code_sha256": {
+    "src/track_b/staged_select.py": "38ab54f292b47fc4215d6c8e652034f9a3a008eef5cb456dceade284047e0e27",
+    "src/track_b/staged.py": "5ecd2aaa4d6d32bcda806f6a48b4ad8b4b12722cd41cacee22bc994919b6926d"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "run_id": "2026-11-16_v1",
+  "created": "2026-11-16T18:18:49+09:00",
+  "seed": 0,
+  "v2_policy": {
+    "attack": 0.86,
+    "suspect": 0.45,
+    "benign": 0.72,
+    "k_start": 4
+  },
+  "new_policy": {
+    "attack": 0.91,
+    "suspect": 0.91,
+    "benign": 0.5,
+    "k_start": 4
+  },
+  "prereg_sha256": "8cce3f81b57b2f396b3de67ff0d713af20504f931d156b1b395c3625a9520fc8",
+  "sunday_flows_sha256": "8404cf91ccb41281ca1fb6d45391e5cbdd3078999aa63bcf415e6775bb80ff8a",
+  "code_sha256": {
+    "src/track_b/robust_sunday.py": "562108ebc750b8afd03de943e8c9356a437fa7d89e9489e1a65db0ba56d9529c",
+    "src/track_b/robust_inputs.py": "fdfa8a0ffdee8e1122205d13452347de7a80afc1cbcdad35f9b1f16b960f4500",
+    "src/track_b/robust_cont.py": "ef3b76aaa9af2c7a82ce478e080b132bd2e4a1b9c05c368998c926b84fbf344d",
+    "src/track_b/staged.py": "e39181ba91a8c377574e2c71bce58eadad0b84727f528875fd8a86f6bbf879c3"
+  },
+  "note": "prereg §18 Sunday 독립 확인 1회. 재실행 금지"
+}

@@ -1,0 +1,46 @@
+{
+  "run_id": "2026-11-16_v1",
+  "created": "2026-11-16T17:54:20+09:00",
+  "k": 10,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "stress_mss": [
+    1380,
+    1400
+  ],
+  "aug_mss": [
+    1448,
+    1460
+  ],
+  "limits": {
+    "fp": 0.0005,
+    "drop": 0.01,
+    "gain_mean": 0.2,
+    "gain_seed": 0.1
+  },
+  "prereg_sha256": "9cb890b7b01683a08725b9f34c92d75e1a296c62b6c97d382171fc00c5dfe62e",
+  "inputs": {
+    "https": "1096cf8f352870eafe3a097cef5592cb7989df58a8c0ac1d6ced44e1100bf07b",
+    "xml": "56984701746445874599587ddc8f560ba016c576ca1f1e2592680b25ff314aa1",
+    "probing": "b33dc2724762d9d2f3147f8e04b19f7cb2c508b2a846923218e92cacaee8310e",
+    "new": "9879728cd2c46a683d5a56746a28385fe48d3f12507730b5b0f99af9f3a22e4c"
+  },
+  "code_sha256": {
+    "src/track_b/robust_screen.py": "ba2bf70e2844e4446ed260d115baccad439c2778a19209770e39e3318e105a2e",
+    "src/track_b/robust_inputs.py": "fdfa8a0ffdee8e1122205d13452347de7a80afc1cbcdad35f9b1f16b960f4500",
+    "src/track_b/variants.py": "646cf68e12f168712f5b96a79aa9af2e85d8786fdc8a2bb4ed7e2d3f72a8430c",
+    "src/track_b/four_class.py": "7fdc679062e5d5d2791d7a567cafb6172123b8bf05d72b60d8fc0f87abb8c68e"
+  },
+  "rows": {
+    "train": 38408,
+    "v2_safe": 48691,
+    "scancms": 28410,
+    "new_victim": 3951,
+    "stress_1380": 48691,
+    "stress_1400": 48691
+  },
+  "note": "prereg §18 1단계. 2022 캡처 미사용"
+}

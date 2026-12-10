@@ -1,0 +1,53 @@
+{
+  "flows": 2567,
+  "zeek_ssl_rows": 1259,
+  "tls_confirmed": 1259,
+  "not_tls": 1308,
+  "established_counts": {
+    "T": 1203,
+    "F": 56
+  },
+  "payload_packets_median_tls": 6.0,
+  "payload_packets_median_other": 2.0,
+  "ports_tls": {
+    "443": 1195,
+    "444": 62,
+    "8143": 2
+  },
+  "ports_other": {
+    "443": 1245,
+    "444": 63
+  },
+  "hikari_k10": {
+    "tls_confirmed": {
+      "benign": 1259
+    },
+    "other": {
+      "benign": 1308
+    }
+  },
+  "mtls_k10": {
+    "tls_confirmed": {
+      "DridexCC_None_TLS_CC": 1210,
+      "CobaltStrike_None_TLS_CC": 46,
+      "Caphaw.A_None_TLS_CC": 1,
+      "Caphaw.AH_None_TLS_CC": 1,
+      "Upatre_None_TLS_CC": 1
+    },
+    "other": {
+      "benign": 1302,
+      "CobaltStrike_None_TLS_CC": 6
+    }
+  },
+  "mtls_k30": {
+    "tls_confirmed": {
+      "DridexCC_None_TLS_CC": 1210,
+      "CobaltStrike_None_TLS_CC": 46,
+      "Caphaw.AH_None_TLS_CC": 3
+    },
+    "other": {
+      "benign": 1302,
+      "CobaltStrike_None_TLS_CC": 6
+    }
+  }
+}

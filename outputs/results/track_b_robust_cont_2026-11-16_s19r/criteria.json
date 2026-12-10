@@ -1,0 +1,70 @@
+{
+  "selected": {
+    "tau_attack": 0.91,
+    "k_start": 4,
+    "tau_benign": 0.5,
+    "suspect_disabled": true,
+    "tau_suspect": 0.91
+  },
+  "per_seed": [
+    {
+      "seed": 0,
+      "drops": {
+        "probing": 0.0,
+        "bruteforce_xml": 0.0,
+        "bruteforce_https": 0.00195694716242667
+      },
+      "fp_safe": 0.0,
+      "fp_safe_n": 38508,
+      "suspect_safe": 0.0,
+      "decided_ratio": 0.9791721049088437,
+      "fp_stress": {
+        "1380": 0.0,
+        "1400": 0.0
+      },
+      "gain_stress": 0.9956138900314802,
+      "gain_new_victim": 0.0,
+      "safe": true
+    },
+    {
+      "seed": 1,
+      "drops": {
+        "probing": 0.0,
+        "bruteforce_xml": 0.0,
+        "bruteforce_https": 0.001304631441617743
+      },
+      "fp_safe": 0.0,
+      "fp_safe_n": 38508,
+      "suspect_safe": 0.0,
+      "decided_ratio": 0.9791858436259222,
+      "fp_stress": {
+        "1380": 0.0,
+        "1400": 0.0
+      },
+      "gain_stress": 0.9956138900314802,
+      "gain_new_victim": 0.0,
+      "safe": true
+    },
+    {
+      "seed": 2,
+      "drops": {
+        "probing": 0.0,
+        "bruteforce_xml": 0.0,
+        "bruteforce_https": 0.00195694716242667
+      },
+      "fp_safe": 0.0,
+      "fp_safe_n": 38508,
+      "suspect_safe": 0.0,
+      "decided_ratio": 0.9791721049088437,
+      "fp_stress": {
+        "1380": 0.0,
+        "1400": 0.0
+      },
+      "gain_stress": 0.9972633485817326,
+      "gain_new_victim": 0.0,
+      "safe": true
+    }
+  ],
+  "gain_stress_mean": 0.996163709548231,
+  "passed": true
+}

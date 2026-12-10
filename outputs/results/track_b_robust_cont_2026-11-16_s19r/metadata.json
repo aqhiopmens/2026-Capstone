@@ -1,0 +1,43 @@
+{
+  "run_id": "2026-11-16_s19r",
+  "reuse_run_id": "2026-11-16_s19",
+  "silent_rule": "relative",
+  "candidate": "AUG",
+  "aug_mss": [
+    1320,
+    1360,
+    1420
+  ],
+  "created": "2026-11-16T18:15:04+09:00",
+  "v2_policy": {
+    "attack": 0.86,
+    "suspect": 0.45,
+    "benign": 0.72,
+    "k_start": 4
+  },
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "prereg_sha256": "0ebde6afbe84759cc2a2043e5b16e4e8740cf186b5cbf4c207e32f8509c1494f",
+  "inputs": {},
+  "proba_sha256": {
+    "base": "7f76eea05d678ddfd9cafb24c4f229d5dcfa2d76a2057fc849959631339e0448",
+    "cand": "f3b4f3a915076e654a40882a8d7e031731a66ce9e94483c977e1a6409e3adb69"
+  },
+  "rows": {
+    "v2_safe": 48691,
+    "stress_1400": 48691,
+    "stress_1380": 48691,
+    "scancms": 28410,
+    "new_victim": 3951
+  },
+  "code_sha256": {
+    "src/track_b/robust_cont.py": "ef3b76aaa9af2c7a82ce478e080b132bd2e4a1b9c05c368998c926b84fbf344d",
+    "src/track_b/robust_inputs.py": "fdfa8a0ffdee8e1122205d13452347de7a80afc1cbcdad35f9b1f16b960f4500",
+    "src/track_b/staged.py": "e39181ba91a8c377574e2c71bce58eadad0b84727f528875fd8a86f6bbf879c3",
+    "src/track_b/variants.py": "646cf68e12f168712f5b96a79aa9af2e85d8786fdc8a2bb4ed7e2d3f72a8430c"
+  },
+  "note": "prereg §18 2단계(§19 후보). 2022 미사용. 재분할 복사본 payload 수는 근사"
+}
